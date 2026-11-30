@@ -64,7 +64,7 @@ const toRender = (
   from: number,
   to: number,
   shift: number,
-): Pick<RenderSeries, 'points' | 'bars' | 'kind' | 'aggregate' | 'last'> & { key: string } => {
+): Pick<RenderSeries, 'points' | 'bars' | 'kind' | 'aggregate' | 'last' | 'lastAt'> & { key: string } => {
   const factor = factorOf(s.datapoint);
   const found = data?.find((d) => d.address === s.address && d.datapoint === s.datapoint);
   const raw = (found?.points ?? []) as ChartPoint[];
@@ -83,7 +83,21 @@ const toRender = (
   // The latest value is the current one of plain lines; minima, maxima and
   // the span before keep their own
   const last = found?.last && aggregate === 'avg' && shift === 0 ? found.last[1] * factor : undefined;
-  return { key: keyOf(s), points, bars, kind, aggregate, last };
+  const lastAt = found?.last && shift === 0 ? found.last[0] : undefined;
+  return { key: keyOf(s), points, bars, kind, aggregate, last, lastAt };
+};
+
+// Sensors report every few minutes; a series quieter than this says when it last got a value,
+// so one that stopped receiving values shows it (#315)
+const QUIET_AFTER = 15 * MINUTE;
+
+/** How long ago a series last got a value, when longer than QUIET_AFTER: in minutes, hours or days */
+export const quietFor = (lastAt: number | undefined, now: number) => {
+  if (lastAt === undefined || now - lastAt < QUIET_AFTER) return null;
+  const minutes = Math.floor((now - lastAt) / MINUTE);
+  if (minutes < 60) return { unit: 'minutes' as const, value: minutes };
+  if (minutes < 48 * 60) return { unit: 'hours' as const, value: Math.floor(minutes / 60) };
+  return { unit: 'days' as const, value: Math.floor(minutes / (24 * 60)) };
 };
 
 // Values and bars multiplied by factor (Wh in kWh)
