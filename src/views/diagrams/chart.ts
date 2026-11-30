@@ -176,6 +176,8 @@ export interface RenderSeries {
   bars: Bar[];
   // The latest value received; the points only hold averages per interval
   last?: number;
+  // When the latest value was received (ms), for any series of the span up to now
+  lastAt?: number;
   compare?: { points: ChartPoint[]; bars: Bar[] };
 }
 

@@ -239,8 +239,10 @@ gespeichert.
 
 *Diagramme* im Menü zeigt Verläufe über einen Tag, eine Woche, einen Monat oder ein Jahr, mit Blättern
 in die Vergangenheit und Zoom durch Ziehen. Unter jedem Diagramm stehen der aktuelle Wert (der zuletzt gemeldete, kein Mittelwert), Durchschnitt,
-Minimum und Maximum, bei Energiezählern auch die Kosten zum hinterlegten Strom- oder Gaspreis. *Als CSV
-exportieren* lädt die Werte herunter.
+Minimum und Maximum, bei Energiezählern auch die Kosten zum hinterlegten Strom- oder Gaspreis. Hat eine
+Datenreihe seit mehr als 15 Minuten keinen Wert bekommen, steht darunter, wann der letzte kam („letzter Wert
+vor 6 Std.“): Dann meldet der Datenpunkt nichts mehr, oder das Diagramm hängt an einem anderen Kanal als die
+Kachel. *Als CSV exportieren* lädt die Werte herunter.
 
 <img src="screenshot-diagramme.png" alt="Diagramm mit Temperatur und Luftfeuchte über eine Woche" width="900">
 

@@ -3,10 +3,17 @@ import { cn } from '../../lib/utils';
 import { m } from '../../paraglide/messages';
 import type { EnergyPrice } from '../../types/protocol';
 import { type RenderSeries, seriesStats } from './chart';
-import { costOf } from './diagramModel';
+import { costOf, quietFor } from './diagramModel';
 import { formatSeriesValue, formatValue } from './TimeChartParts';
 
 const costFormat = (currency: string) => numberFormat({ style: 'currency', currency });
+
+const quietText = (quiet: NonNullable<ReturnType<typeof quietFor>>) =>
+  ({
+    minutes: m.DIAG_LAST_MINUTES,
+    hours: m.DIAG_LAST_HOURS,
+    days: m.DIAG_LAST_DAYS,
+  })[quiet.unit]({ n: quiet.value });
 
 // What a series shows below its value: average and range, for a
 // consumption also that it is the sum
@@ -28,6 +35,7 @@ const LegendItem = ({
 }) => {
   const stats = seriesStats(s);
   const cost = stats?.sum !== undefined ? costOf(stats.sum, s.unit, energyPrice) : null;
+  const quiet = quietFor(s.lastAt, Date.now());
   return (
     <li>
       <button
@@ -58,6 +66,7 @@ const LegendItem = ({
           {stats && s.kind !== 'state' && !(s.kind === 'step' && stats.min === 0 && stats.max === 1) && (
             <span className="text-xs text-muted-foreground tabular-nums">{statsLine(s, stats)}</span>
           )}
+          {quiet && <span className="text-xs text-amber-700 dark:text-amber-400">{quietText(quiet)}</span>}
         </span>
       </button>
     </li>
