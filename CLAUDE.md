@@ -72,7 +72,7 @@ Update what the change affects, in the same PR, and only that:
   (`go-server/pkg/fakeccu`, `fixtures/`) when the server talks to the CCU
   in a new way;
 - the docs in `docs/` that describe it;
-- the README (`README.md` and `README.en.md`) when a feature a user sees
+- the README (`README.md`) when a feature a user sees
   is added, changed or removed.
 
 ## Code style

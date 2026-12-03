@@ -65,7 +65,7 @@
       groupName: "Go",
       sourceUrl: "https://github.com/golang/go",
       prBodyNotes: [
-        "Every workflow takes Go from `go-version-file: go-server/go.mod`. Check that `go-unit-tests.yml` (staticcheck for both builds) and `build.yml` (static cross builds: linux/arm GOARM=7 for the CCU3, amd64, lite arm64/amd64) stay green. For a new minor: README.md and README.en.md name the minimum Go (\"Go 1.27+\").",
+        "Every workflow takes Go from `go-version-file: go-server/go.mod`. Check that `go-unit-tests.yml` (staticcheck for both builds) and `build.yml` (static cross builds: linux/arm GOARM=7 for the CCU3, amd64, lite arm64/amd64) stay green. For a new minor: README.md names the minimum Go (\"Go 1.27+\").",
       ],
       schedule: ["at any time"],
       automerge: false,
