@@ -1,6 +1,7 @@
 # Dokumentation als Website: https://firsttris.github.io/ccu-addon-mui/
-# Quelle ist docs/, gebaut mit MkDocs Material (.github/workflows/docs.yml).
-# Lokal: pip install -r requirements-docs.txt && mkdocs serve
+# Quelle ist docs/, gebaut mit Zensical (.github/workflows/docs.yml), dem Nachfolger von MkDocs
+# Material; es liest diese Datei, wie sie ist (https://zensical.org/docs/setup/basics/).
+# Lokal: pip install -r requirements-docs.txt && zensical serve
 site_name: MUI · ccu-addon-mui
 site_description: >-
   MUI, die moderne WebUI für Homematic CCU3 und OpenCCU: bedienen, einrichten,
@@ -21,7 +22,8 @@ exclude_docs: |
   banner.svg
 
 nav:
-  - Übersicht: README.md
+  - Start: index.md
+  - Übersicht: overview.md
   - Für Anwender:
       - Installation: installation.md
       - Bedienung: bedienung.md
@@ -37,6 +39,8 @@ nav:
 
 theme:
   name: material
+  # Vorschaubild beim Teilen eines Links, strukturierte Daten auf der Startseite (overrides/main.html)
+  custom_dir: overrides
   language: de
   logo: assets/icon.svg
   favicon: assets/favicon.png
@@ -75,14 +79,11 @@ theme:
 
 extra_css:
   - assets/stylesheets/extra.css
+  - assets/stylesheets/startseite.css
 
 plugins:
   - search:
       lang: de
-  - git-revision-date-localized:
-      type: date
-      locale: de
-      fallback_to_build_date: true
 
 markdown_extensions:
   - admonition
@@ -108,8 +109,8 @@ markdown_extensions:
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
 
 extra:
   social:

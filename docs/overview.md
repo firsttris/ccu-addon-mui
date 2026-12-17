@@ -1,4 +1,4 @@
-# Dokumentation
+# Übersicht
 
 Hier steht alles über ccu-addon-mui im Detail: wie du es installierst und bedienst, was jede Seite macht,
 wie weit es die WebUI der CCU3 schon ersetzt und wie es innen aufgebaut ist. Den schnellen Überblick gibt
