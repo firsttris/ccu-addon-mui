@@ -1,3 +1,2 @@
-# Dokumentation (mkdocs.yml, .github/workflows/docs.yml)
-mkdocs-material==9.8.2
-mkdocs-git-revision-date-localized-plugin==1.7.2
+# Dokumentation (mkdocs.yml, .github/workflows/docs.yml), gebaut mit Zensical
+zensical==0.1.6

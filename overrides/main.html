@@ -1,0 +1,55 @@
+{#- Für Suchmaschinen und die Vorschau beim Teilen eines Links (Messenger, Mail, soziale Netzwerke).
+    Titel und Beschreibung kommen aus dem Front Matter der Seite (`title:`, `description:`), sonst aus
+    site_name und site_description; <title> und <meta name="description"> setzt das Theme selbst aus
+    denselben Werten. Das Bild ist docs/social-preview.png (scripts/social-preview, auch die Vorschau
+    des Repositorys); eine Seite kann mit `image:` ein eigenes nennen. -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {%- set seo_title = (page.meta.title if page and page.meta and page.meta.title else page.title) if page else config.site_name -%}
+  {%- set seo_description = page.meta.description if page and page.meta and page.meta.description else config.site_description -%}
+  {%- set seo_image = config.site_url ~ (page.meta.image if page and page.meta and page.meta.image else "social-preview.png") -%}
+  {%- set seo_url = page.canonical_url if page and page.canonical_url else config.site_url -%}
+  {#- Zensical kennt weder page.is_homepage noch page.file, nur url und canonical_url -#}
+  {%- set is_home = page and page.url == "index.html" -%}
+  {%- if not page or not page.canonical_url %}
+    {#- Die 404-Seite (ohne canonical_url) gehört nicht in den Index -#}
+    <meta name="robots" content="noindex">
+  {%- endif %}
+  <meta property="og:type" content="{{ 'website' if is_home else 'article' }}">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ config.site_name }}: {{ seo_title }}">
+  <meta property="og:description" content="{{ seo_description }}">
+  <meta property="og:url" content="{{ seo_url }}">
+  <meta property="og:image" content="{{ seo_image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="MUI, die moderne WebUI für Homematic CCU3 und OpenCCU: Kacheln für Thermostate, Licht und Türen auf Tablet und Handy">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ config.site_name }}: {{ seo_title }}">
+  <meta name="twitter:description" content="{{ seo_description }}">
+  <meta name="twitter:image" content="{{ seo_image }}">
+  {%- if is_home %}
+  {#- Strukturierte Daten (https://schema.org/SoftwareApplication): MUI als kostenlose Anwendung -#}
+  <script type="application/ld+json">
+    {{ {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "MUI (ccu-addon-mui)",
+      "url": config.site_url,
+      "description": config.site_description,
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Smart Home",
+      "operatingSystem": "Homematic CCU3, OpenCCU, openccu-lite",
+      "inLanguage": "de",
+      "isAccessibleForFree": true,
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "image": seo_image,
+      "downloadUrl": "https://github.com/firsttris/ccu-addon-mui/releases/latest",
+      "installUrl": config.site_url ~ "installation.html",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+    } | tojson }}
+  </script>
+  {%- endif %}
+{% endblock %}

@@ -13,7 +13,7 @@ das die alte WebUI im Alltag ersetzt, und auf openccu-lite die Oberfläche für 
 [![Release](https://img.shields.io/github/v/release/firsttris/ccu-addon-mui?logo=github&label=Release&color=2563eb)](https://github.com/firsttris/ccu-addon-mui/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/firsttris/ccu-addon-mui/total?label=Downloads&color=2563eb)](https://github.com/firsttris/ccu-addon-mui/releases)
 [![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
-[![Doku](https://img.shields.io/badge/Doku-firsttris.github.io%2Fccu--addon--mui-4f46e5?logo=materialformkdocs&logoColor=white)](https://firsttris.github.io/ccu-addon-mui/)
+[![Doku](https://img.shields.io/badge/Doku-firsttris.github.io%2Fccu--addon--mui-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/ccu-addon-mui/)
 [![CCU3 | OpenCCU | openccu-lite](https://img.shields.io/badge/Zentrale-CCU3%20%7C%20OpenCCU%20%7C%20openccu--lite-1d4ed8)](https://firsttris.github.io/ccu-addon-mui/installation.html)
 
 [Warum?](#warum-mui) •
@@ -23,7 +23,9 @@ das die alte WebUI im Alltag ersetzt, und auf openccu-lite die Oberfläche für 
 [Dokumentation](https://firsttris.github.io/ccu-addon-mui/) •
 [Entwicklung](#entwicklung)
 
-🖼️ **[Rundgang in Bildern](https://firsttris.github.io/ccu-addon-mui/bedienung.html)**: Dashboard, Kacheln, Diagramme und Programme, ohne Installation
+🖼️ **[Rundgang in Bildern](https://firsttris.github.io/ccu-addon-mui/)**: Dashboard, Kacheln, Diagramme und Programme, ohne Installation
+
+🤖 **Ein Agent richtet es ein**: Gib Claude Code oder einem anderen Coding-Agenten dieses Repository und Zugang zu deiner Zentrale, siehe [Schnellstart](#schnellstart)
 
 <sub>English: a modern, mobile-first web interface for the Homematic CCU3, OpenCCU and openccu-lite, replacing the stock WebUI. The app speaks German and English; this README and the [documentation](https://firsttris.github.io/ccu-addon-mui/) are in German.</sub>
 
@@ -105,7 +107,19 @@ Deutsch und Englisch, und eine dokumentierte [WebSocket-API](https://firsttris.g
 
 Mehr Bilder in [Bedienung](https://firsttris.github.io/ccu-addon-mui/bedienung.html) und [Einrichten](https://firsttris.github.io/ccu-addon-mui/einrichten.html).
 
-## MUI und die CCU3-WebUI
+## MUI und die Alternativen
+
+MUI läuft auf der Zentrale selbst, ohne zusätzlichen Server, und kann neben dem Bedienen auch alles, was zum
+Einrichten gehört. Die anderen Wege laufen gut daneben: MUI verändert nichts an der Zentrale.
+
+| | Was es ist | Wo MUI anders ist |
+|---|---|---|
+| [CCU3-WebUI](#mui-und-die-ccu3-webui) | Die Oberfläche der Zentrale, von eQ-3 und in OpenCCU | Live statt Abfrage alle 3 Sekunden, fürs Handy gebaut, Diagramme und Push ohne Zusatzsoftware; 64 der 66 Funktionen, siehe unten |
+| [Home Assistant](https://www.home-assistant.io/) mit [Homematic(IP) Local](https://github.com/SukramJ/homematicip_local) | Smart-Home-Plattform auf einem eigenen Server, bindet die CCU als Integration ein | Kein zusätzlicher Server; Anlernen, Direktverknüpfungen und Programme der CCU direkt in der App. Die Kacheln von MUI gibt es für Home Assistant als [Kachelwerk](https://github.com/firsttris/kachelwerk) |
+| [ioBroker](https://www.iobroker.net/), [openHAB](https://www.openhab.org/), [FHEM](https://fhem.de/) | Smart-Home-Server mit Homematic-Anbindung und Visualisierung zum Selberbauen | Nichts zu bauen: Kacheln aus den Räumen, Gewerken und Favoriten der CCU, für jedes Gerät |
+| Homematic IP App | Die App von eQ-3 für Homematic IP mit Access Point oder Home Control Unit | Für die CCU3, OpenCCU und openccu-lite, lokal ohne Cloud, mit Homematic (BidCos) und Homematic IP |
+
+### MUI und die CCU3-WebUI
 
 MUI kann 64 der 66 Funktionen der WebUI (97 %) und bedient alle 472 Gerätetypen, die die CCU an HmIP, HmIP Wired,
 BidCos-RF und BidCos-Wired kennt. Die WebUI bleibt daneben erreichbar, MUI verändert nichts an der Zentrale.
@@ -140,6 +154,10 @@ zusätzlichen Server.
 2. In der WebUI unter *Einstellungen → Systemsteuerung → Zusatzsoftware* hochladen und installieren. OpenCCU
    startet das Add-on sofort, die CCU3 mit eQ-3-Firmware startet dafür neu.
 3. **http://&lt;IP-der-CCU&gt;/addons/mui** öffnen und mit einem Benutzer der CCU anmelden.
+
+**Von einem Agenten:** Gib Claude Code oder einem anderen Coding-Agenten dieses Repository und Zugang zu deiner
+Zentrale (die WebUI im Browser, etwa mit Claude in Chrome, oder SSH) und sag: „Installiere MUI auf meiner CCU, nach
+der [Installationsanleitung](https://firsttris.github.io/ccu-addon-mui/installation.html).“
 
 Auf **[openccu-lite](https://github.com/hobbyquaker/openccu-lite)** gibt es ein eigenes Paket
 (`mui-<version>-aarch64-lite.tar.gz` für den Raspberry Pi, `mui-<version>-x86_64-lite.tar.gz` als VM). Dort
@@ -225,7 +243,8 @@ Nein. MUI steht für *Moderne WebUI*; mit der React-Bibliothek Material UI hat d
 
 ## Dokumentation
 
-Alles im Detail, mit Suche: **https://firsttris.github.io/ccu-addon-mui/**. Zum Einstieg
+Alles im Detail, mit Suche: **https://firsttris.github.io/ccu-addon-mui/**, mit einem
+[Rundgang in Bildern](https://firsttris.github.io/ccu-addon-mui/) auf der Startseite. Zum Einstieg
 [Installation](https://firsttris.github.io/ccu-addon-mui/installation.html), dann [Bedienung](https://firsttris.github.io/ccu-addon-mui/bedienung.html)
 und [Einrichten](https://firsttris.github.io/ccu-addon-mui/einrichten.html); zum Stand die
 [Geräteunterstützung](https://firsttris.github.io/ccu-addon-mui/geraete.html) und der
@@ -267,7 +286,7 @@ Weitere [Entwicklung](https://firsttris.github.io/ccu-addon-mui/entwicklung.html
 | `messages` | Texte der App auf Deutsch und Englisch (Paraglide) |
 | `e2e` · `e2e-stack` · `e2e-update` | Playwright: App gegen einen Mock, App mit Go-Server gegen die Fake-CCU, Update aus der App |
 | `addon_installer` | Was das Archiv auf der Zentrale einrichtet: Startskript, lighttpd, Update |
-| `docs` | Die Dokumentation, auch als [Website](https://firsttris.github.io/ccu-addon-mui/) |
+| `docs` | Die Dokumentation, gebaut mit Zensical, auch als [Website](https://firsttris.github.io/ccu-addon-mui/) |
 
 ## Mitwirken
 

@@ -27,3 +27,9 @@
   box-shadow: none;
   border-radius: 14px;
 }
+/* Dunkel: der Hauptknopf hell mit dunkler Schrift, damit er sich von der dunklen Seite abhebt */
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  background-color: #fafafa;
+  border-color: #fafafa;
+  color: #18181b;
+}
