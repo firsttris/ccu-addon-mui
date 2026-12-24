@@ -1942,6 +1942,24 @@ test('Befehlspalette: springt auf dem Handy zu einer Kachel weit unten, auch aus
     .toBe(true);
 });
 
+test('Befehlspalette: trifft die Kachel auch, wenn die Kacheln darüber erst laden', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // From a page without tiles: those of all devices load during the jump
+  await page.goto('/rules');
+  await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('rauchmelder flur');
+  await page
+    .getByRole('option', { name: /Rauchmelder Flur/ })
+    .first()
+    .click();
+  // Not on the way past it: once the page came to rest and the light went out
+  const lit = page.locator('[data-palette-focus]');
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Rauchmelder Flur' }).first()).toBeInViewport({ ratio: 1 });
+});
+
 test('Befehlspalette: eine Systemvariable öffnet die Liste und hebt ihre Zeile hervor', async ({ page }) => {
   await page.goto('/room/1');
   await expect(page.getByText('Wohnzimmer Licht')).toBeVisible();

@@ -19,10 +19,11 @@ export const useFocusFromHash = (ready: boolean) => {
   const id = useFocusId();
   const done = useRef<string | undefined>(undefined);
   // Kept outside the effect: dropping the hash below runs it again
-  const lit = useRef<{ holder: HTMLElement; timer: number } | undefined>(undefined);
+  const lit = useRef<{ holder: HTMLElement; timer: number; settling: AbortController } | undefined>(undefined);
   const unlight = () => {
     if (!lit.current) return;
     window.clearTimeout(lit.current.timer);
+    lit.current.settling.abort();
     lit.current.holder.removeAttribute('data-palette-focus');
     lit.current = undefined;
   };
@@ -41,14 +42,25 @@ export const useFocusFromHash = (ready: boolean) => {
     const holder = document.querySelector<HTMLElement>(`[data-focus~="${id}"]`);
     if (!holder) return;
     done.current = id;
-    // A wrapper without a box of its own (display: contents) scrolls by its child
-    const box = getComputedStyle(holder).display === 'contents' ? holder.firstElementChild : holder;
-    box?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const show = () => {
+      // A wrapper without a box of its own (display: contents) scrolls by its child
+      const box = getComputedStyle(holder).display === 'contents' ? holder.firstElementChild : holder;
+      box?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    show();
     unlight();
+    // Tiles above that load on the way move the target: once there, look
+    // again, unless someone scrolls or taps meanwhile
+    const settling = new AbortController();
+    const { signal } = settling;
+    window.addEventListener('scrollend', show, { once: true, signal });
+    for (const event of ['wheel', 'pointerdown', 'keydown']) {
+      window.addEventListener(event, () => settling.abort(), { signal, passive: true });
+    }
     holder.setAttribute('data-palette-focus', '');
     // Without resetScroll: false the router scrolls back to the top
     void router.navigate({ to: router.state.location.pathname, search: true, replace: true, resetScroll: false });
-    lit.current = { holder, timer: window.setTimeout(unlight, LIGHT_MS) };
+    lit.current = { holder, timer: window.setTimeout(unlight, LIGHT_MS), settling };
   }, [id, ready, router]);
   return id !== undefined;
 };
