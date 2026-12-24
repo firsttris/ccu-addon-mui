@@ -48,7 +48,7 @@ export const SaveBar = ({
 }) => (
   <section
     aria-label={m.SETTINGS_SAVE_BAR()}
-    className={`sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border p-3 shadow-lg backdrop-blur-md transition-colors ${changes > 0 ? 'border-blue-500/40 bg-blue-50/90 dark:bg-blue-950/60' : 'bg-background/85'}`}
+    className={`sticky bottom-[calc(1rem+var(--bottom-bar))] z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border p-3 shadow-lg backdrop-blur-md transition-colors ${changes > 0 ? 'border-blue-500/40 bg-blue-50/90 dark:bg-blue-950/60' : 'bg-background/85'}`}
   >
     <span role="status" className="mr-auto flex items-center gap-2 text-sm">
       <SaveStatus changes={changes} transfer={transfer} />

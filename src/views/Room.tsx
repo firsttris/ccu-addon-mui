@@ -5,10 +5,7 @@ import { usePageTitle } from '../contexts/PageTitleContext';
 import { Dashboard } from './Dashboard';
 import { NavTabs } from '../components/NavTabs';
 import { m } from '../paraglide/messages';
-import { rememberView } from '../lib/startPage';
-
-// The start page opens the room shown last
-export const LAST_ROOM_KEY = 'last-room';
+import { rememberRoom } from '../lib/startPage';
 
 export const Room = () => {
   const { roomId } = useParams({ from: '/room/$roomId' });
@@ -16,14 +13,8 @@ export const Room = () => {
   const { channelsByType, isLoading, error, refetch } = useChannels({ roomId });
   usePageTitle(rooms.find((room) => String(room.id) === roomId)?.name ?? m.ROOMS());
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(LAST_ROOM_KEY, roomId);
-    } catch {
-      // Private mode: start with the first room
-    }
-    rememberView({ kind: 'room', id: roomId });
-  }, [roomId]);
+  // The start page opens the room shown last
+  useEffect(() => rememberRoom(roomId), [roomId]);
 
   return (
     <Dashboard

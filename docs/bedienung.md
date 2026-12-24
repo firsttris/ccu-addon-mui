@@ -7,10 +7,14 @@ lesen und Programme ausführen. Wie man Geräte anlernt und einrichtet, steht in
 
 ## Aufbau
 
-**Kopfzeile**: Menü, Titel der Ansicht mit Datum und Uhrzeit, rechts die Knöpfe für **Alarme** (rot,
+**Kopfzeile**: Menü (auf dem Handy unten), Titel der Ansicht mit Datum und Uhrzeit, rechts die Knöpfe für **Alarme** (rot,
 pulsierend, solange ein Alarm unbestätigt ist) und **Meldungen** (Servicemeldungen, z. B. leere Batterie
 oder nicht erreichbar) sowie der Verbindungspunkt (grün = mit der CCU verbunden). Reißt die Verbindung
 ab, erscheint nach zwei Sekunden ein roter Balken, und die App verbindet sich von selbst neu.
+
+**Untere Leiste** (nur auf dem Handy): *Räume*, *Favoriten*, *Alle Geräte* und *Menü* in Reichweite des Daumens.
+*Räume* öffnet den zuletzt gezeigten Raum, noch einmal getippt die Liste aller Räume. Auf Tablet und Computer
+steht das Menü links in der Kopfzeile.
 
 **Menü**:
 

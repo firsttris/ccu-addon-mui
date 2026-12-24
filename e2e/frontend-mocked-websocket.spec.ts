@@ -1593,6 +1593,44 @@ test('behält beim automatischen Anordnen die gegebenen Namen', async ({ page })
     .toBe(width);
 });
 
+test('wechselt auf dem Handy mit der unteren Leiste die Ansicht', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/room/2');
+  const bar = page.getByRole('navigation', { name: 'Navigation' });
+  const rooms = bar.getByRole('link', { name: /^(Räume|Rooms)$/ });
+  await expect(rooms).toHaveAttribute('aria-current', 'page');
+
+  await bar.getByRole('link', { name: /^(Alle Geräte|All devices)$/ }).click();
+  await expect(page).toHaveURL(/\/devices$/);
+  await expect(rooms).not.toHaveAttribute('aria-current');
+  // Back to the room shown last, from there to all rooms
+  await rooms.click();
+  await expect(page).toHaveURL(/\/room\/2$/);
+  await rooms.click();
+  await expect(page).toHaveURL(/\/rooms$/);
+  await bar.getByRole('link', { name: /^(Favoriten|Favorites)$/ }).click();
+  await expect(page).toHaveURL(/\/favorite/);
+
+  // The end of a page isn't behind the bar
+  await page.goto('/devices');
+  await expect(page.getByRole('group', { name: 'Bewässerung Beet' })).toBeVisible();
+  const top = (await bar.boundingBox())?.y ?? 0;
+  await expect
+    .poll(() =>
+      page.getByRole('main').evaluate((el) => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        // Whole pixels, as the page's height is rounded
+        return Math.round((el.firstElementChild as Element).getBoundingClientRect().bottom);
+      }),
+    )
+    .toBeLessThanOrEqual(top);
+
+  // Wider screens have the menu in the header
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(bar).toBeHidden();
+  await expect(page.getByRole('banner').getByRole('button', { name: /^(Menü|Menu)$/ })).toBeVisible();
+});
+
 test('bietet das Anordnen auf dem Handy im Menü an', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/room/1');
