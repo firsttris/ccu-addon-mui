@@ -3,6 +3,7 @@ import en from '../../messages/en.json';
 import de from '../../messages/de.json';
 import enText from '../../messages/en.json?raw';
 import deText from '../../messages/de.json?raw';
+import indexHtml from '../../index.html?raw';
 
 // Paraglide falls back to English for a text missing in German; this makes
 // a missing translation fail instead.
@@ -34,12 +35,23 @@ describe('messages', () => {
     }
   });
 
-  // "Prüfen Sie", "wenn Sie": the app says "du". A "Sie" that starts a
-  // sentence may mean "they".
+  // "Prüfen Sie", "für Ihre Geräte": the app says "du". A "Sie" or "Ihre"
+  // that starts a sentence may mean "they" or "their".
+  const formalAddress = /[a-zäöüß,] (Sie|Ihr(e[mnrs]?)?)\b|\b(Ihnen|Ihren|Ihrem)\b/;
+
+  it('recognizes the formal address', () => {
+    expect('Prüfen Sie die Verbindung.').toMatch(formalAddress);
+    expect('Neue Firmware für Ihre Geräte').toMatch(formalAddress);
+    expect('Die Gruppe löschen? Ihre Mitglieder bleiben.').not.toMatch(formalAddress);
+  });
+
   it('addresses the user informally in German', () => {
-    const formal = Object.entries(de).filter(([, text]) =>
-      /[a-zäöüß,] Sie\b|\b(Ihnen|Ihren|Ihrem)\b/.test(String(text)),
-    );
+    const formal = Object.entries(de).filter(([, text]) => formalAddress.test(String(text)));
     expect(formal).toEqual([]);
+  });
+
+  // The page's own text for when the app's scripts don't load
+  it('addresses the user informally in index.html', () => {
+    expect(indexHtml.split('\n').filter((line) => formalAddress.test(line))).toEqual([]);
   });
 });

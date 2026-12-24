@@ -16,7 +16,7 @@ test('sagt, dass der Server nicht läuft, wenn die Skripte der App nicht laden',
 
   const alert = page.getByRole('alert');
   await expect(alert).toContainText(/MUI cannot be loaded|MUI lässt sich nicht laden/);
-  await expect(alert).toContainText(/Restart the add-on|Starten Sie das Add-on neu/);
+  await expect(alert).toContainText(/Restart the add-on|Starte das Add-on neu/);
   await expect(alert.getByRole('link')).toHaveAttribute('href', /installation\.html#h%C3%A4ufige-probleme$/);
   // Shown once, even if more than one file fails
   await expect(alert).toHaveCount(1);
