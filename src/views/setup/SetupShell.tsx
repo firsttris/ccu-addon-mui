@@ -64,6 +64,8 @@ const useActiveInView = () => {
     update();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(update);
+    // The row itself: turning the phone narrows it, but not the groups
+    observer.observe(row);
     for (const group of row.children) observer.observe(group);
     return () => observer.disconnect();
   }, [pathname]);
