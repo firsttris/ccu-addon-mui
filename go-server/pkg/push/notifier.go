@@ -30,6 +30,8 @@ type Notification struct {
 	Tag string `json:"tag"`
 	// Opened on a click, relative to the app
 	URL string `json:"url"`
+	// When it happened (Unix milliseconds): it may arrive later
+	Time int64 `json:"time,omitempty"`
 }
 
 // Notifier polls the CCU's alarms and service messages and notifies the
@@ -39,6 +41,8 @@ type Notifier struct {
 	vapid    *VAPID
 	messages Messages
 	client   *http.Client
+	// Notifications to try again (outbox.go)
+	outbox outbox
 
 	mu sync.Mutex
 	// The messages known and when they were last seen. Kept for a while
@@ -199,19 +203,54 @@ func (n *Notifier) Poll() {
 }
 
 func (n *Notifier) deliver(entry Entry, notification Notification) {
-	payload, _ := json.Marshal(notification)
+	now := n.now()
+	notification.Time = now.UnixMilli()
+	n.attempt(entry, outgoing{endpoint: entry.Subscription.Endpoint, notification: notification, created: now})
+}
+
+// attempt sends a notification, and keeps it for later when it could not be
+// sent for now. Reports whether the push service answered for good.
+func (n *Notifier) attempt(entry Entry, o outgoing) bool {
+	payload, _ := json.Marshal(o.notification)
 	err := n.vapid.Send(n.client, entry.Subscription, payload)
+	if err == nil {
+		return true
+	}
 	if errors.Is(err, ErrGone) {
 		_, _ = n.store.Remove(entry.Subscription.Endpoint)
 		logger.Info("Push: dropped an expired subscription of " + entry.Device)
-		return
+		return true
 	}
-	if err != nil {
-		host := entry.Subscription.Endpoint
-		if u, perr := url.Parse(host); perr == nil {
-			host = u.Host
-		}
+	host := entry.Subscription.Endpoint
+	if u, perr := url.Parse(host); perr == nil {
+		host = u.Host
+	}
+	temporary := errors.Is(err, ErrTemporary)
+	// Once, not for every attempt while the internet is down
+	if o.attempts == 0 || !temporary {
 		logger.Error("Push: sending to "+host+" failed:", err)
+	}
+	if temporary {
+		n.outbox.add(o.failed(n.now()))
+	}
+	return !temporary
+}
+
+// Retry sends the notifications again whose time has come.
+func (n *Notifier) Retry() {
+	unreachable := map[string]bool{}
+	for _, o := range n.outbox.take(n.now()) {
+		entry, ok := n.store.Get(o.endpoint)
+		if !ok {
+			// Unsubscribed meanwhile
+			continue
+		}
+		// Not another timeout for each notification of the same device
+		if unreachable[o.endpoint] {
+			n.outbox.add(o.failed(n.now()))
+			continue
+		}
+		unreachable[o.endpoint] = !n.attempt(entry, o)
 	}
 }
 
@@ -236,17 +275,23 @@ func (n *Notifier) Test(endpoint, title, body string) error {
 	return n.vapid.Send(n.client, entry.Subscription, payload)
 }
 
-// Run polls until the context ends.
+// Run polls until the context ends, and sends again what failed.
 func (n *Notifier) Run(ctx context.Context, interval time.Duration) {
+	// Beside the polls: without internet every attempt takes its timeout
+	go every(ctx, retryFirst/2, n.Retry)
+	n.Poll()
+	every(ctx, interval, n.Poll)
+}
+
+func every(ctx context.Context, interval time.Duration, f func()) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
-	n.Poll()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			n.Poll()
+			f()
 		}
 	}
 }
