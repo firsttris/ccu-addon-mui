@@ -38,9 +38,12 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
   const bidcos = 'SET_TEMPERATURE' in datapoints;
   const targetTemperature = knownTarget(bidcos ? datapoints.SET_TEMPERATURE : datapoints.SET_POINT_TEMPERATURE);
   const measuredTemperature = measured(datapoints, 'ACTUAL_TEMPERATURE');
-  // A thermostat that never reported has 0 for both
-  const currentTemperature =
-    targetTemperature === undefined && measuredTemperature === 0 ? undefined : measuredTemperature;
+  // A thermostat that never reported has 0 for both. That 0 stays unknown when
+  // a target is set here, until the device measures something else.
+  const [neverMeasured, setNeverMeasured] = useState(false);
+  const unmeasured = measuredTemperature === 0 && (neverMeasured || targetTemperature === undefined);
+  if (unmeasured !== neverMeasured) setNeverMeasured(unmeasured);
+  const currentTemperature = unmeasured ? undefined : measuredTemperature;
   const humidity = (
     typeof datapoints.ACTUAL_HUMIDITY === 'number' ? datapoints.ACTUAL_HUMIDITY : datapoints.HUMIDITY
   ) as number | undefined;

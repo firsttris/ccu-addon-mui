@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { renderWithTheme } from '../test/render';
 import type { Channel } from '../types/types';
 
@@ -155,5 +156,30 @@ describe('ThermostatControl', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /(Komfort|Comfort)/ })).toBeTruthy();
+  });
+
+  // Setting a temperature shows it at once (optimistic), the device's first
+  // measurement comes later
+  it('keeps the room temperature unknown after setting the first target', () => {
+    const at = (target: number, actual: number) => (
+      <ThemeProvider>
+        <ThermostatControl
+          channel={channel('HEATING_CLIMATECONTROL_TRANSCEIVER', 'HmIP-RF', {
+            SET_POINT_TEMPERATURE: target,
+            ACTUAL_TEMPERATURE: actual,
+            SET_POINT_MODE: 1,
+            BOOST_MODE: false,
+          })}
+        />
+      </ThemeProvider>
+    );
+    const { container, rerender } = render(at(0, 0));
+    rerender(at(21, 0));
+    expect(container.textContent).toMatch(/21[.,]0/);
+    expect(container.textContent).not.toMatch(/(^|\D)0[.,]0/);
+    rerender(at(21, 19.5));
+    expect(container.textContent).toMatch(/19[.,]5°/);
+    rerender(at(21, 0));
+    expect(container.textContent).toMatch(/\D0[.,]0°/);
   });
 });
