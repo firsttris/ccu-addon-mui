@@ -272,9 +272,11 @@ mit dem Grund, statt dass es leer erscheint.
 
 ## Programme
 
-*Programme* listet die Programme der CCU mit *aktiv*, *bedienbar* und *sichtbar*. *Ausführen* startet ein
-Programm sofort, für Benutzer ohne Admin-Rechte nur, wenn es als *bedienbar* markiert ist.
-Administratoren öffnen mit einem Klick den Editor (siehe [Einrichten](einrichten.md#programme)).
+*Programme* listet die Programme der CCU. *Ausführen* startet ein Programm sofort, für Benutzer ohne
+Admin-Rechte nur, wenn es *bedienbar* ist. Ist ein Programm inaktiv oder unsichtbar, steht das neben seinem
+Namen. Administratoren öffnen mit einem Klick auf den Namen den Editor (siehe
+[Einrichten](einrichten.md#programme)) und mit dem Regler-Symbol die Einstellungen *Aktiv*, *Bedienbar* und
+*Sichtbar*, die wie in der WebUI sofort gelten.
 
 ## Systemvariablen
 

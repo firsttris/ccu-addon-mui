@@ -6,19 +6,16 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { useLogicAction, useObjectChange, usePrograms, useSysvars } from '../queries';
+import { useLogicAction, useObjectChange, useSysvars } from '../queries';
 import { useWebSocketContext } from '../hooks/useWebsocket';
 import { useToast } from '../contexts/ToastContext';
 import type { Sysvar } from '../types/types';
-import { ConfirmDialog, DialogButton } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EditableName } from '../components/EditableName';
 import { Button } from '../components/ui/button';
 import { NewSysvarDialog } from './NewSysvarDialog';
 import PlusIcon from '~icons/lucide/plus';
 import SettingsIcon from '~icons/lucide/sliders-horizontal';
-import TerminalIcon from '~icons/lucide/square-terminal';
-import { ScriptTestDialog } from './programs/ScriptTest';
-import { Link } from '@tanstack/react-router';
 import { ListSkeletonItems } from '../components/ui/skeleton';
 import { m } from '../paraglide/messages';
 import { Input as UiInput } from '../components/ui/input';
@@ -31,7 +28,7 @@ import { errorText } from '../lib/errors';
 
 type Children = { children: ReactNode };
 
-const Container = ({ children }: Children) => <div className="flex max-w-3xl flex-col gap-4">{children}</div>;
+export const Container = ({ children }: Children) => <div className="flex max-w-3xl flex-col gap-4">{children}</div>;
 
 export const List = ({ children, loading, ...props }: HTMLAttributes<HTMLUListElement> & { loading?: boolean }) => (
   <ul
@@ -44,18 +41,23 @@ export const List = ({ children, loading, ...props }: HTMLAttributes<HTMLUListEl
   </ul>
 );
 
-export const Item = ({ children, focus }: Children & { focus?: string }) => (
-  <li data-focus={focus} className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3">
+export const Item = ({ children, focus, className }: Children & { focus?: string; className?: string }) => (
+  <li
+    data-focus={focus}
+    className={cn('flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3', className)}
+  >
     {children}
   </li>
 );
 
-export const Name = ({ children }: Children) => (
-  <span className="flex min-w-40 flex-1 flex-wrap items-center gap-2 font-medium wrap-anywhere">{children}</span>
+export const Name = ({ children, className }: Children & { className?: string }) => (
+  <span className={cn('flex min-w-40 flex-1 flex-wrap items-center gap-2 font-medium wrap-anywhere', className)}>
+    {children}
+  </span>
 );
 
-export const Controls = ({ children }: Children) => (
-  <span className="flex flex-wrap items-center justify-end gap-2">{children}</span>
+export const Controls = ({ children, className }: Children & { className?: string }) => (
+  <span className={cn('flex flex-wrap items-center justify-end gap-2', className)}>{children}</span>
 );
 
 const Toggle = ({
@@ -78,7 +80,7 @@ const Toggle = ({
 
 const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <UiInput className="w-28 text-right" {...props} />;
 
-const Badge = ({ children }: Children) => (
+export const Badge = ({ children }: Children) => (
   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">{children}</span>
 );
 
@@ -177,8 +179,7 @@ export const SysvarControl = ({
   }
 };
 
-// A checkbox of a program or system variable as the WebUI's lists have
-// them: aktiv, bedienbar, sichtbar
+// A checkbox of a system variable as the WebUI's list has it: sichtbar
 const OptionCheckbox = ({
   label,
   name,
@@ -310,102 +311,6 @@ export const Sysvars = () => {
           <p>{m.DELETE_SYSVAR_CONFIRM({ name: deleting.name })}</p>
         </ConfirmDialog>
       )}
-    </Container>
-  );
-};
-
-export const Programs = () => {
-  const { showToast } = useToast();
-  const { userLevel, elevated } = useWebSocketContext();
-  const { data: programs = [], isPending: loading } = usePrograms();
-  const action = useLogicAction();
-  const canConfigure = userLevel === 'admin' && elevated;
-  const [testing, setTesting] = useState(false);
-  const [showInternal, setShowInternal] = useState(false);
-  const internalCount = programs.filter((p) => p.internal).length;
-  usePageTitle(m.PROGRAMS());
-
-  const run = (variables: Parameters<typeof action.mutate>[0], success?: string) =>
-    action.mutate(variables, {
-      onSuccess: () => success && showToast(success, 'info'),
-      onError: (error) => showToast(`${m.SET_FAILED()}: ${error.message}`),
-    });
-
-  return (
-    <Container>
-      {canConfigure && (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={() => setTesting(true)}>
-            <TerminalIcon />
-            {m.SCRIPT_TEST()}
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to="/program/$programId" params={{ programId: 'new' }}>
-              <PlusIcon />
-              {m.NEW_PROGRAM()}
-            </Link>
-          </Button>
-        </div>
-      )}
-      {testing && <ScriptTestDialog onDone={() => setTesting(false)} />}
-      {userLevel === 'admin' && internalCount > 0 && (
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <input type="checkbox" checked={showInternal} onChange={(e) => setShowInternal(e.target.checked)} />
-          {m.PRG_SHOW_INTERNAL({ count: internalCount })}
-        </label>
-      )}
-      <List aria-label={m.PROGRAMS()} loading={loading}>
-        {programs
-          .filter((p) => (p.visible || userLevel === 'admin') && (!p.internal || showInternal))
-          .map((program) => (
-            <Item key={program.id}>
-              <Name>
-                <Link
-                  to="/program/$programId"
-                  params={{ programId: String(program.id) }}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {program.name}
-                </Link>{' '}
-                {!program.active && <Badge>{m.INACTIVE()}</Badge>}{' '}
-                {!program.visible && <Badge>{m.LOGIC_HIDDEN()}</Badge>}
-              </Name>
-              <Controls>
-                {canConfigure && (
-                  <>
-                    <OptionCheckbox
-                      label={m.ACTIVE()}
-                      name={program.name}
-                      checked={program.active}
-                      onChange={(active) => run({ type: 'setProgramActive', id: program.id, active })}
-                    />
-                    <OptionCheckbox
-                      label={m.LOGIC_OPERATE()}
-                      name={program.name}
-                      checked={program.operate}
-                      onChange={(value) => run({ type: 'setLogicOption', id: program.id, option: 'operate', value })}
-                    />
-                    <OptionCheckbox
-                      label={m.LOGIC_VISIBLE()}
-                      name={program.name}
-                      checked={program.visible}
-                      onChange={(value) => run({ type: 'setLogicOption', id: program.id, option: 'visible', value })}
-                    />
-                  </>
-                )}
-                {(program.operate || userLevel === 'admin') && (
-                  <DialogButton
-                    type="button"
-                    aria-label={`${m.RUN()} ${program.name}`}
-                    onClick={() => run({ type: 'runProgram', id: program.id }, m.PROGRAM_RUN())}
-                  >
-                    {m.RUN()}
-                  </DialogButton>
-                )}
-              </Controls>
-            </Item>
-          ))}
-      </List>
     </Container>
   );
 };

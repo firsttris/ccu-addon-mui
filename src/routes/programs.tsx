@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Programs } from '../views/Logic';
+import { Programs } from '../views/Programs';
 import { SetupShell } from '../views/setup/SetupShell';
 import { LogicPage } from '../views/setup/LiteHints';
 
