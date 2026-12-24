@@ -9,6 +9,7 @@ export interface LastView {
 
 const START_PAGE_KEY = 'start-page';
 const LAST_VIEW_KEY = 'last-view';
+const LAST_ROOM_KEY = 'last-room';
 
 const read = (key: string) => {
   try {
@@ -38,3 +39,10 @@ export const getLastView = (): LastView | null => {
   }
 };
 export const rememberView = (view: LastView) => write(LAST_VIEW_KEY, JSON.stringify(view));
+
+// The room shown last, also when a favorite list came after it
+export const getLastRoom = () => read(LAST_ROOM_KEY);
+export const rememberRoom = (id: string) => {
+  write(LAST_ROOM_KEY, id);
+  rememberView({ kind: 'room', id });
+};

@@ -1,7 +1,6 @@
 import { Navigate } from '@tanstack/react-router';
 import { useFavorites, useRooms } from '../queries';
-import { getLastView, getStartPage } from '../lib/startPage';
-import { LAST_ROOM_KEY } from './Room';
+import { getLastRoom, getLastView, getStartPage } from '../lib/startPage';
 import { LAST_FAVORITE_KEY } from './Favorites';
 
 const stored = (key: string) => {
@@ -43,7 +42,7 @@ export const Home = () => {
   if (rooms.length === 0) {
     return <Navigate to="/devices" replace />;
   }
-  const remembered = lastView?.kind === 'room' ? lastView.id : stored(LAST_ROOM_KEY);
+  const remembered = lastView?.kind === 'room' ? lastView.id : getLastRoom();
   const room = rooms.find((r) => String(r.id) === remembered) ?? rooms[0];
   return <Navigate to="/room/$roomId" params={{ roomId: String(room.id) }} replace />;
 };

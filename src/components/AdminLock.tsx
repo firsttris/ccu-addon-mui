@@ -56,7 +56,7 @@ export const AdminLockButton = () => {
       disabled={busy}
       aria-label={`${m.ADMIN_END()} (${left})`}
       title={m.ADMIN_END()}
-      className="press group flex h-11 shrink-0 items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 text-sm font-medium text-amber-800 disabled:opacity-60 dark:text-amber-300"
+      className="press group flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 max-sm:w-10 sm:px-3 text-sm font-medium text-amber-800 disabled:opacity-60 dark:text-amber-300"
     >
       <ShieldIcon className="size-4 group-hover:hidden" />
       <LockIcon className="hidden size-4 group-hover:block" />

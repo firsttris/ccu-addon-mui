@@ -19,7 +19,7 @@ const RootComponent = () => {
       ) : (
         <PageTitleProvider>
           <Header />
-          <main>
+          <main className="pb-(--bottom-bar)">
             <Outlet />
           </main>
         </PageTitleProvider>

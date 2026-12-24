@@ -160,7 +160,11 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
               <DeviceImage
                 type={deviceType}
                 size={40}
-                fallback={loading ? <span className="size-full animate-pulse bg-muted-foreground/15" /> : null}
+                fallback={
+                  loading ? (
+                    <span className="size-full animate-pulse bg-muted-foreground/15 [animation-play-state:var(--fx-play,running)]" />
+                  ) : null
+                }
               />
             )}
             <div className="flex min-w-0 flex-col">

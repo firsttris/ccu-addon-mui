@@ -7,10 +7,14 @@ lesen und Programme ausführen. Wie man Geräte anlernt und einrichtet, steht in
 
 ## Aufbau
 
-**Kopfzeile**: Menü, Titel der Ansicht mit Datum und Uhrzeit, rechts die Knöpfe für **Alarme** (rot,
+**Kopfzeile**: Menü (auf dem Handy unten), Titel der Ansicht mit Datum und Uhrzeit, rechts die Knöpfe für **Alarme** (rot,
 pulsierend, solange ein Alarm unbestätigt ist) und **Meldungen** (Servicemeldungen, z. B. leere Batterie
 oder nicht erreichbar) sowie der Verbindungspunkt (grün = mit der CCU verbunden). Reißt die Verbindung
 ab, erscheint nach zwei Sekunden ein roter Balken, und die App verbindet sich von selbst neu.
+
+**Untere Leiste** (nur auf dem Handy): *Räume*, *Favoriten*, *Alle Geräte* und *Menü* in Reichweite des Daumens.
+*Räume* öffnet den zuletzt gezeigten Raum, noch einmal getippt die Liste aller Räume. Auf Tablet und Computer
+steht das Menü links in der Kopfzeile.
 
 **Menü**:
 
@@ -48,7 +52,7 @@ Alle vier Ansichten sind gleich aufgebaut:
    zum nächsten, nach rechts zum vorigen); Regler, Felder und der Bildschirmrand (Zurück-Geste) bleiben davon
    unberührt.
 2. **Übersicht**: Innentemperatur im Schnitt, eingeschaltete Lichter („5 von 6“), offene Fenster mit
-   Namen. Es erscheint nur, was es an diesem Ort gibt. Im Menü unter *Darstellung* blendet *Übersicht oben* sie
+   Namen. Es erscheint nur, was es an diesem Ort gibt, auf dem Handy in einer Karte mit einer Zeile je Wert. Im Menü unter *Darstellung* blendet *Übersicht oben* sie
    auf diesem Gerät aus, etwa auf einem Wandtablet, wo der Platz den Kacheln gehören soll.
 3. **Abschnitte** nach Art: Klima, Fußbodenheizung, Licht & Schalter, Rollläden, Fenster, Türen,
    Sicherheit, Klima & Wetter, Bewässerung & Wasser, Taster, Eingänge, Energie, System. Was keine eigene Kachel hat, folgt alphabetisch
@@ -57,7 +61,8 @@ Alle vier Ansichten sind gleich aufgebaut:
 4. **Diagramme**, die als Kachel an diesem Ort hängen.
 
 *Alle Geräte* zeigt jeden Kanal der CCU, auch ohne Raum oder Gewerk. Das ist nützlich, um Geräte zu
-finden, die noch nirgends zugeordnet sind.
+finden, die noch nirgends zugeordnet sind. Das Suchfeld oben filtert nach Name, Gerät, Typ, Raum und
+Adresse, auch mit mehreren Wörtern in beliebiger Reihenfolge.
 
 Die Räume und Gewerke, die die CCU beim ersten Start anlegt, heißen intern `roomGarden`, `funcLight` und so
 weiter. MUI zeigt sie wie die WebUI übersetzt an (*Garten*, *Licht*); selbst vergebene Namen bleiben, wie sie sind.
@@ -288,9 +293,10 @@ Administratoren können sie umbenennen.
 ## Darstellung
 
 - **Dunkles Design**: folgt der Systemeinstellung, bis du es im Menü umstellst. Gilt pro Gerät.
-- **Effekte**: Leuchten und Animationen (z. B. die leuchtende Lampe, die Radarwellen des Bewegungsmelders)
-  in drei Stufen. *Aus* schont schwache Tablets. Auch die Anmeldeseite folgt der Stufe: Dort funkt die CCU
-  im Haus unter der Karte und schaltet Licht und Rollladen, bei *Aus* steht das Haus still.
+- **Effekte**: Leuchten und Animationen (z. B. die leuchtende Lampe, die Radarwellen des Bewegungsmelders) in
+  drei Stufen. Was gerade nicht im Bild ist, steht still; *Aus* schont schwache Tablets noch mehr. Auch die
+  Anmeldeseite folgt der Stufe: Dort funkt die CCU im Haus unter der Karte und schaltet Licht und Rollladen,
+  bei *Aus* steht das Haus still.
 - **Übersicht oben**: zeigt oder verbirgt die Zeile mit Temperatur, Lichtern und Fenstern über den Kacheln.
   Gilt pro Gerät.
 - **Sprache**: *Automatisch* (nach der Sprache des Browsers), Deutsch oder Englisch. Mit Anmeldung gilt die Wahl für

@@ -42,6 +42,18 @@ test('Raum-Reiter lassen sich auf schmalen Seiten auch mit der Maus durchblätte
   await expect(last).toBeInViewport({ ratio: 0.5 });
 });
 
+test('zeigt auf dem Handy den aktiven Punkt der Einrichten-Navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/rules');
+  const nav = page.getByRole('navigation', { name: /^(Einrichten|Setup)$/ });
+  await expect(nav.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+  await nav.getByRole('link', { name: /Diagramme|Diagrams/ }).click();
+  await expect(page).toHaveURL(/\/diagrams$/);
+  await expect(nav.getByRole('link', { name: /Diagramme|Diagrams/ })).toBeInViewport({ ratio: 1 });
+  // The page itself doesn't scroll sideways
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+});
+
 test('lädt Trades und springt in Trade-Details mit Channels', async ({ page }) => {
   await page.goto('/trades');
 
@@ -453,6 +465,60 @@ test('lässt eine Taste nach dem Drücken nicht farbig stehen', async ({ page })
     await expect.poll(async () => (await sentSetDatapoints(page)).at(-1)?.attribute).toBe('PRESS_SHORT');
     await expect.poll(() => tinted(top), { timeout: 4000 }).toBe(0);
   }
+});
+
+test('sucht unter Alle Geräte', async ({ page }) => {
+  await page.goto('/devices');
+  const water = page.getByRole('group', { name: 'Bewässerung Beet' });
+  await expect(water).toBeVisible();
+  const tiles = page.locator('[data-slot="tile"]');
+  await expect(page.locator('[data-lazy-tile]')).toHaveCount(0);
+  const all = await tiles.count();
+  const search = page.getByRole('searchbox');
+  await search.fill('beet bewaesserung');
+  await expect(page.getByText(/^(Nichts gefunden\.|Nothing found\.)$/)).toBeVisible();
+  await search.fill('beet bewässerung');
+  await expect(water).toBeVisible();
+  await expect(tiles).toHaveCount(1);
+  await search.fill('');
+  await expect(tiles).toHaveCount(all);
+});
+
+test('hält Effekte an, die niemand sieht', async ({ page }) => {
+  await page.goto('/devices');
+  await expect(page.getByRole('group', { name: 'Bewässerung Beet' })).toBeVisible();
+  // Endless effects of the app that run or are paused, well off the screen or on it
+  const effects = () =>
+    page.evaluate(() => {
+      const found = { seen: 0, seenPaused: 0, hidden: 0, hiddenRunning: 0 };
+      for (const animation of document.getAnimations()) {
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        if (!target || animation.effect?.getTiming().iterations !== Infinity) continue;
+        const tile = target.closest('[data-slot="tile"]');
+        if (!tile) continue;
+        const { top, bottom } = tile.getBoundingClientRect();
+        if (bottom > 0 && top < innerHeight) {
+          found.seen++;
+          if (animation.playState !== 'running') found.seenPaused++;
+        } else if (bottom < -150 || top > innerHeight + 150) {
+          found.hidden++;
+          if (animation.playState === 'running') found.hiddenRunning++;
+        }
+      }
+      return found;
+    });
+  await expect.poll(effects).toMatchObject({ seenPaused: 0, hiddenRunning: 0 });
+  const top = await effects();
+  expect(top.hidden).toBeGreaterThan(0);
+  // Further down the ones there run, and those above stop
+  await page.evaluate(() => {
+    const tile = [...document.querySelectorAll('[data-slot="tile"][data-offscreen]')].find((el) =>
+      el.getAnimations({ subtree: true }).some((a) => a.playState === 'paused'),
+    );
+    tile?.scrollIntoView({ block: 'center' });
+  });
+  await expect.poll(async () => (await effects()).seen).toBeGreaterThan(0);
+  await expect.poll(effects).toMatchObject({ seenPaused: 0, hiddenRunning: 0 });
 });
 
 test('bedient Bewässerung und Fensterantriebe', async ({ page }) => {
@@ -1469,6 +1535,34 @@ const stable = async <T>(page: Page, measure: () => Promise<T>) => {
   return JSON.parse(last) as T;
 };
 
+test('zeigt die Übersicht auf dem Handy in einer Karte mit einer Zeile je Kennzahl', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/devices');
+  const label = page.getByRole('main').getByText('Switched on', { exact: true });
+  const overview = label.locator('xpath=ancestor::section[1]');
+  await expect(overview).toContainText('Indoor avg.');
+  await expect(overview).toContainText('Windows open');
+  // Three cards below each other took 300 px of the first screen
+  expect((await overview.boundingBox())?.height).toBeLessThan(170);
+  const row = label.locator('..');
+  expect((await row.getByText(/^\d+ of \d+$/).boundingBox())?.x).toBeGreaterThan(
+    ((await label.boundingBox())?.x ?? 0) + ((await label.boundingBox())?.width ?? 0),
+  );
+});
+
+test('schneidet die Werte der Übersicht auf dem Handy bei großer Schrift nicht ab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/devices');
+  // The browser's font size at 150 %
+  await page.addStyleTag({ content: 'html { font-size: 24px }' });
+  const main = page.getByRole('main');
+  for (const name of ['Indoor avg.', 'Switched on']) {
+    const value = main.getByText(name, { exact: true }).locator('xpath=following-sibling::*[1]');
+    await expect(value).toHaveText(/\d/);
+    expect(await value.evaluate((e) => e.scrollWidth - e.clientWidth), name).toBeLessThanOrEqual(0);
+  }
+});
+
 test('blendet die Übersicht über den Kacheln auf diesem Gerät aus und wieder ein', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/room/1');
@@ -1591,6 +1685,64 @@ test('behält beim automatischen Anordnen die gegebenen Namen', async ({ page })
   await expect
     .poll(async () => (await main.locator('[data-tile]').filter({ hasText: 'Deckenlicht' }).boundingBox())!.width)
     .toBe(width);
+});
+
+test('wechselt auf dem Handy mit der unteren Leiste die Ansicht', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/room/2');
+  const bar = page.getByRole('navigation', { name: 'Navigation' });
+  const rooms = bar.getByRole('link', { name: /^(Räume|Rooms)$/ });
+  await expect(rooms).toHaveAttribute('aria-current', 'page');
+
+  await bar.getByRole('link', { name: /^(Alle Geräte|All devices)$/ }).click();
+  await expect(page).toHaveURL(/\/devices$/);
+  await expect(rooms).not.toHaveAttribute('aria-current');
+  // Back to the room shown last, from there to all rooms
+  await rooms.click();
+  await expect(page).toHaveURL(/\/room\/2$/);
+  await rooms.click();
+  await expect(page).toHaveURL(/\/rooms$/);
+  await bar.getByRole('link', { name: /^(Favoriten|Favorites)$/ }).click();
+  await expect(page).toHaveURL(/\/favorite/);
+
+  // The end of a page isn't behind the bar
+  await page.goto('/devices');
+  await expect(page.getByRole('group', { name: 'Bewässerung Beet' })).toBeVisible();
+  const top = (await bar.boundingBox())?.y ?? 0;
+  await expect
+    .poll(() =>
+      page.getByRole('main').evaluate((el) => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        // Whole pixels, as the page's height is rounded
+        return Math.round((el.firstElementChild as Element).getBoundingClientRect().bottom);
+      }),
+    )
+    .toBeLessThanOrEqual(top);
+
+  // Wider screens have the menu in the header
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(bar).toBeHidden();
+  await expect(page.getByRole('banner').getByRole('button', { name: /^(Menü|Menu)$/ })).toBeVisible();
+});
+
+test('zeigt mit der Tastatur Fokussiertes über der unteren Leiste', async ({ page }) => {
+  // As with a narrow window or the page zoomed to 400 %
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/room/1');
+  await expect(page.getByText('Wohnzimmer Licht')).toBeVisible();
+  const barTop = (await page.locator('[data-bottom-bar]').boundingBox())?.y ?? 0;
+
+  const behindBar: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el?.closest('main')) return null;
+      return { name: el.getAttribute('aria-label') ?? el.textContent, top: el.getBoundingClientRect().top };
+    });
+    if (focused && focused.top >= barTop) behindBar.push(`${focused.name}`);
+  }
+  expect(behindBar).toEqual([]);
 });
 
 test('bietet das Anordnen auf dem Handy im Menü an', async ({ page }) => {
@@ -1764,6 +1916,48 @@ test('Befehlspalette: ein Gerät öffnet seinen Raum und hebt die Kachel hervor'
   ).toBeInViewport();
   await expect(page).toHaveURL(/\/room\/1$/);
   await expect(lit).toHaveCount(0, { timeout: 5000 });
+});
+
+test('Befehlspalette: springt auf dem Handy zu einer Kachel weit unten, auch aus der Suche', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/devices');
+  await page.getByRole('searchbox').fill('beet bewässerung');
+  await expect(page.locator('[data-slot="tile"]')).toHaveCount(1);
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('rauchmelder flur');
+  await page
+    .getByRole('option', { name: /Rauchmelder Flur/ })
+    .first()
+    .click();
+  const tile = page.locator('[data-palette-focus] > *');
+  await expect(tile).toContainText('Rauchmelder Flur');
+  await expect(tile).toBeInViewport({ ratio: 1 });
+  // Above the bar at the bottom
+  const barTop = (await page.locator('[data-bottom-bar]').boundingBox())?.y ?? 0;
+  await expect
+    .poll(async () => {
+      const box = await page.getByRole('group', { name: 'Rauchmelder Flur' }).first().boundingBox();
+      return box && box.y > 0 && box.y + box.height <= barTop;
+    })
+    .toBe(true);
+});
+
+test('Befehlspalette: trifft die Kachel auch, wenn die Kacheln darüber erst laden', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // From a page without tiles: those of all devices load during the jump
+  await page.goto('/rules');
+  await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('rauchmelder flur');
+  await page
+    .getByRole('option', { name: /Rauchmelder Flur/ })
+    .first()
+    .click();
+  // Not on the way past it: once the page came to rest and the light went out
+  const lit = page.locator('[data-palette-focus]');
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Rauchmelder Flur' }).first()).toBeInViewport({ ratio: 1 });
 });
 
 test('Befehlspalette: eine Systemvariable öffnet die Liste und hebt ihre Zeile hervor', async ({ page }) => {

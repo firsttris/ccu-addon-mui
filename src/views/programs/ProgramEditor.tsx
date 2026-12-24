@@ -302,7 +302,7 @@ export const ProgramEditor = () => {
       </div>
 
       {canEdit && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-background/85 p-3 shadow-lg backdrop-blur-md">
+        <div className="sticky bottom-[calc(1rem+var(--bottom-bar))] z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-background/85 p-3 shadow-lg backdrop-blur-md">
           {problems.length > 0 && <span className="mr-auto text-sm text-destructive">{m.PROGRAM_INVALID()}</span>}
           {!isNew && (
             <Button type="button" variant="ghost" onClick={() => setConfirm('delete')}>

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { useOnScreen } from '../hooks/useOnScreen';
 import type { EnergyMeterChannel } from '../types/types';
 import { cn } from '../lib/utils';
 import ZapIcon from '~icons/lucide/zap';
@@ -132,6 +133,7 @@ const FerrarisMeter = ({ power, registers }: { power: number; registers: Registe
   // the meter reports)
   const edge = useRef<HTMLDivElement>(null);
   const turning = useRef<Animation | null>(null);
+  const onScreen = useOnScreen(edge);
   useEffect(() => {
     const el = edge.current;
     if (!el?.animate) return;
@@ -146,7 +148,8 @@ const FerrarisMeter = ({ power, registers }: { power: number; registers: Registe
   useEffect(() => {
     const animation = turning.current;
     if (!animation) return;
-    const still = power === 0 || !effects.on || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const still =
+      power === 0 || !effects.on || !onScreen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (still) {
       animation.pause();
       return;
@@ -164,7 +167,7 @@ const FerrarisMeter = ({ power, registers }: { power: number; registers: Registe
     // Seconds per turn: 6 s at 1 W to 0.6 s at 5 kW
     animation.updatePlaybackRate(1 / (6 - 5.4 * speed));
     animation.play();
-  }, [power, speed, effects.on]);
+  }, [power, speed, effects.on, onScreen]);
   return (
     <div className={meterCase}>
       {registers.map(({ key, ...register }) => (

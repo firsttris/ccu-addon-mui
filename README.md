@@ -63,7 +63,7 @@ Kurz je Bereich; die Details stehen auf der verlinkten Seite der [Dokumentation]
 
 | Bereich | Was MUI kann |
 |---|---|
-| 🏠 [Bedienen](https://firsttris.github.io/ccu-addon-mui/bedienung.html#räume-gewerke-favoriten-und-alle-geräte) | Räume, Gewerke, Favoriten und *Alle Geräte* mit Kennzahlen; eigene Kacheln für Thermostat, Licht, Rollladen, Schloss, Melder, Energie und mehr, jedes andere Gerät bekommt eine Kachel aus seiner Gerätebeschreibung |
+| 🏠 [Bedienen](https://firsttris.github.io/ccu-addon-mui/bedienung.html#räume-gewerke-favoriten-und-alle-geräte) | Räume, Gewerke, Favoriten und *Alle Geräte* (mit Suche) mit Kennzahlen; eigene Kacheln für Thermostat, Licht, Rollladen, Schloss, Melder, Energie und mehr, jedes andere Gerät bekommt eine Kachel aus seiner Gerätebeschreibung |
 | 🧩 [Kacheln anordnen](https://firsttris.github.io/ccu-addon-mui/bedienung.html#kacheln-anordnen) | Per Drag & Drop je Abschnitt und Favoritenliste, kleine Abschnitte nebeneinander, Abschnitte schmaler ziehen, eigene Namen für Kacheln und Tasten (nur in der App); gespeichert in der CCU, auf allen Geräten gleich |
 | 🔔 [Benachrichtigungsregeln](https://firsttris.github.io/ccu-addon-mui/bedienung.html#benachrichtigungsregeln) | „Fenster seit 15 Minuten offen und kalt“, „Wasser erkannt“, „Tür nachts geöffnet“, ohne Programm und ohne E-Mail-Add-on; Alarme und Servicemeldungen als **Push** aufs Handy |
 | 📈 [Diagramme](https://firsttris.github.io/ccu-addon-mui/bedienung.html#diagramme) | Jeder Datenpunkt und jede Systemvariable, ohne microSD-Karte; Zoom, Statistik, Kosten für Energiezähler, CSV-Export, als Kachel im Raum |

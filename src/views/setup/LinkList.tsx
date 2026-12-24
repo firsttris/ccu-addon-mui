@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from '@tanstack/react-router';
 import ArrowRightIcon from '~icons/lucide/arrow-right';
 import { useChannelList, useDevices, useLinkAction, useLinkParamset, useRooms } from '../../queries';
+import { useNearScreen } from '../../hooks/useNearScreen';
 import { useToast } from '../../contexts/ToastContext';
 import type { InterfaceLink } from '../../types/protocol';
 import { ConfirmDialog, DialogButton } from '../../components/ConfirmDialog';
@@ -19,32 +20,6 @@ import { channelOf, deviceAddressOf } from '../../lib/address';
 // Identifies a link in the list
 export const linkKey = (link: Pick<InterfaceLink, 'interfaceName' | 'sender' | 'receiver'>) =>
   `${link.interfaceName}:${link.sender}>${link.receiver}`;
-
-// Rendered once the element comes near the screen: the behaviour of each
-// link needs two requests to the CCU, so only the visible ones ask
-const useNearScreen = <T extends Element>() => {
-  const ref = useRef<T>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    if (near || !ref.current) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setNear(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setNear(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [near]);
-  return [ref, near] as const;
-};
 
 // What the link does, in words: the WebUI profile its values fit
 // (get_cur_profile2 in ic_common.tcl), or "own settings"
@@ -107,6 +82,8 @@ const LinkRow = ({
   onToggle: () => void;
   onRemove: () => void;
 }) => {
+  // The behaviour of each link needs two requests to the CCU, so only the
+  // visible ones ask
   const [ref, near] = useNearScreen<HTMLLIElement>();
   useEffect(() => {
     if (focus) ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });

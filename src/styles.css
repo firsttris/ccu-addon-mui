@@ -35,6 +35,19 @@
   --color-tile: var(--tile);
 }
 
+/* Height of the bar at the bottom on phones (BottomNav), 0 without one:
+   whatever sticks to the bottom stays above it */
+:root {
+  --bottom-bar: 0px;
+  /* What the keyboard focuses is scrolled above it as well */
+  scroll-padding-bottom: var(--bottom-bar);
+}
+@media (width < 40rem) {
+  :root:has([data-bottom-bar]) {
+    --bottom-bar: 4rem;
+  }
+}
+
 :root {
   --radius: 0.75rem;
   --background: oklch(1 0 0);
@@ -144,7 +157,11 @@ html body[data-scroll-locked] {
 }
 
 /* Effects (Effects context): glows and animations come and go with the
-   chosen level; nothing moves for people who asked for reduced motion. */
+   chosen level; nothing moves for people who asked for reduced motion.
+   Endless ones also stop off the screen (usePauseOffscreen). */
+[data-offscreen] {
+  --fx-play: paused;
+}
 @keyframes fx-breathe {
   0%,
   100% {
@@ -274,6 +291,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-wave {
   animation: fx-wave 1.8s ease-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 @keyframes fx-alarm {
   0%,
@@ -286,6 +304,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-alarm {
   animation: fx-alarm 1.4s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 
 @keyframes fx-breeze {
@@ -303,6 +322,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-breeze {
   animation: fx-breeze 2.4s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 
 /* Water running through a floor heating loop (dash period of the pipe: 16) */
@@ -313,6 +333,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-flow {
   animation: fx-flow 1.2s linear infinite;
+  animation-play-state: var(--fx-play, running);
 }
 /* The last roll of a meter register turning: 0-9 and 0 again (10 of 11) */
 @keyframes fx-roll {
@@ -322,6 +343,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-roll {
   animation: fx-roll 2s linear infinite;
+  animation-play-state: var(--fx-play, running);
 }
 /* The LED of a smoke detector: a short green flash now and then, a fast
    red blink on alarm */
@@ -338,6 +360,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-led {
   animation: fx-led 4s linear infinite;
+  animation-play-state: var(--fx-play, running);
 }
 @keyframes fx-led-alarm {
   0%,
@@ -351,6 +374,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-led-alarm {
   animation: fx-led-alarm 0.5s steps(1) infinite;
+  animation-play-state: var(--fx-play, running);
 }
 /* Smoke rising and spreading */
 @keyframes fx-smoke {
@@ -368,6 +392,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-smoke {
   animation: fx-smoke 2.7s ease-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 /* Warmth rising off a heated floor */
 @keyframes fx-heat {
@@ -385,10 +410,12 @@ html body[data-scroll-locked] {
 }
 @utility fx-heat {
   animation: fx-heat 2.6s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 
 @utility fx-breathe {
   animation: fx-breathe 3.6s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 @utility fx-bloom {
   animation: fx-bloom 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
@@ -408,9 +435,11 @@ html body[data-scroll-locked] {
 }
 @utility fx-pulse {
   animation: fx-pulse 2s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 @utility fx-shimmer {
   animation: fx-shimmer 3s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 @utility fx-swing-a {
   animation: fx-swing-a 1.1s cubic-bezier(0.3, 0.6, 0.3, 1);
@@ -452,6 +481,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-nudge {
   animation: fx-nudge 2.4s ease-in-out infinite;
+  animation-play-state: var(--fx-play, running);
 }
 /* The figures above the tiles come in one after the other (OverviewStats) */
 @keyframes fx-stat-in {
@@ -476,6 +506,7 @@ html body[data-scroll-locked] {
 }
 @utility fx-marquee {
   animation: fx-marquee 6s ease-in-out infinite alternate;
+  animation-play-state: var(--fx-play, running);
 }
 /* Pressing a control gives way a little */
 @utility press {
