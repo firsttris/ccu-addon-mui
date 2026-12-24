@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WebSocketProvider, shouldRetry } from './hooks/useWebsocket';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { EffectsProvider } from './contexts/EffectsContext';
+import { PageFailed, PageNotFound } from './components/PageProblem';
 import { ToastProvider } from './contexts/ToastContext';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
@@ -18,6 +19,8 @@ import { routeTree } from './routeTree.gen';
 // Create a new router instance
 const router = createRouter({
   routeTree,
+  defaultErrorComponent: PageFailed,
+  defaultNotFoundComponent: PageNotFound,
   basepath: process.env.NODE_ENV === 'production' ? '/addons/mui' : undefined,
 });
 
