@@ -244,7 +244,9 @@ flowchart TB
 ```
 
 - **Eine Verbindung**: `useWebsocket` öffnet `ws(s)://<host>/ws/mui`, meldet sich mit dem gespeicherten
-  Token an und verbindet sich bei Abbruch alle 3 Sekunden neu. `request()` vergibt eine `requestId` und
+  Token an und verbindet sich bei Abbruch alle 3 Sekunden neu. Stirbt die Verbindung lautlos
+  (Handy schläft ein oder wechselt das Netz), merkt sie das am ausbleibenden `heartbeat` des Servers und
+  verbindet sich nach 15 Sekunden neu, beim Zurückkehren in die App sofort (`useHeartbeat`). `request()` vergibt eine `requestId` und
   löst das Promise auf, wenn die Antwort mit derselben ID kommt (Timeout 20 s). Anfragen vor der Anmeldung
   werden gepuffert; Befehle wie Schalten werden nie gepuffert, damit ein Licht nicht Minuten später angeht.
 - **Abos**: Jede Ansicht abonniert die Adressen der Kanäle, die sie zeigt. Nach jedem Neuverbinden schickt

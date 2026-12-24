@@ -22,6 +22,7 @@ export type ServerMessage =
   | AuthResponse
   | ErrorResponse
   | EventMessage
+  | HeartbeatMessage
   | SysvarsMessage
   | AlarmMessagesMessage
   | ServiceMessagesMessage
@@ -5832,6 +5833,15 @@ export interface Event {
  */
 export interface EventMessage {
   event: Event;
+}
+/**
+ * Sent unasked on connect and then every 5 seconds to every connection, also before the login: silence means the connection is dead
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "HeartbeatMessage".
+ */
+export interface HeartbeatMessage {
+  type: "heartbeat";
 }
 /**
  * Sent unasked to connections that loaded the system variables (getSysvars) when they changed; the whole list. System variables send no events, the server reads them every few seconds
