@@ -50,6 +50,27 @@ export const sectionMinPx: Record<SectionId | 'generic', number> = {
   generic: 240,
 };
 
+// About as tall as most tiles of each section on a phone: the empty cards
+// of a long page (LazyTile), so it hardly moves when they fill
+export const sectionTilePx: Record<SectionId | 'generic', number> = {
+  climate: 345,
+  floor: 106,
+  lights: 160,
+  blinds: 254,
+  windows: 114,
+  doors: 210,
+  security: 250,
+  signals: 160,
+  sensors: 160,
+  water: 160,
+  drives: 250,
+  buttons: 127,
+  inputs: 160,
+  energy: 253,
+  system: 160,
+  generic: 203,
+};
+
 // The tiles of a section in order, for arranging them in a grid
 export const gridTiles = (group: SectionGroup): GridTile[] => {
   const minPx = sectionMinPx[group.section ?? 'generic'];

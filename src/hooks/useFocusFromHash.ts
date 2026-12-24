@@ -7,7 +7,8 @@ const LIGHT_MS = 2500;
 // Scrolls to the element the URL's hash points at (data-focus, see
 // focusModel.ts) and lights it up for a moment. `ready` says the page has
 // its data, so the element can exist; the hash is dropped afterwards so a
-// reload or the back button does not do it again.
+// reload or the back button does not do it again. Returns whether the hash
+// points at something.
 export const useFocusFromHash = (ready: boolean) => {
   // The location the page shows: while the router still loads a new one
   // (another room of the same view), the old room's tiles are on the page
@@ -47,4 +48,5 @@ export const useFocusFromHash = (ready: boolean) => {
     router.history.replace(pathname + searchStr);
     lit.current = { holder, timer: window.setTimeout(unlight, LIGHT_MS) };
   }, [id, ready, router]);
+  return id !== undefined;
 };
