@@ -49,9 +49,12 @@ describe('a long page', () => {
       'IntersectionObserver',
       class {
         constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
-        observe() {
-          near.push(() => this.seen([{ isIntersecting: true }]));
+        // Only the tiles still to be built: the built ones are watched for
+        // their effects (useOnScreen)
+        observe(element: Element) {
+          if (element.hasAttribute('data-lazy-tile')) near.push(() => this.seen([{ isIntersecting: true }]));
         }
+        unobserve() {}
         disconnect() {}
       },
     );
