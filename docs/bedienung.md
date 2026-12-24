@@ -288,9 +288,10 @@ Administratoren können sie umbenennen.
 ## Darstellung
 
 - **Dunkles Design**: folgt der Systemeinstellung, bis du es im Menü umstellst. Gilt pro Gerät.
-- **Effekte**: Leuchten und Animationen (z. B. die leuchtende Lampe, die Radarwellen des Bewegungsmelders)
-  in drei Stufen. *Aus* schont schwache Tablets. Auch die Anmeldeseite folgt der Stufe: Dort funkt die CCU
-  im Haus unter der Karte und schaltet Licht und Rollladen, bei *Aus* steht das Haus still.
+- **Effekte**: Leuchten und Animationen (z. B. die leuchtende Lampe, die Radarwellen des Bewegungsmelders) in
+  drei Stufen. Was gerade nicht im Bild ist, steht still; *Aus* schont schwache Tablets noch mehr. Auch die
+  Anmeldeseite folgt der Stufe: Dort funkt die CCU im Haus unter der Karte und schaltet Licht und Rollladen,
+  bei *Aus* steht das Haus still.
 - **Übersicht oben**: zeigt oder verbirgt die Zeile mit Temperatur, Lichtern und Fenstern über den Kacheln.
   Gilt pro Gerät.
 - **Sprache**: *Automatisch* (nach der Sprache des Browsers), Deutsch oder Englisch. Mit Anmeldung gilt die Wahl für

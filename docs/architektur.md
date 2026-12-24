@@ -276,6 +276,11 @@ Stepper, Dauer, Uhrzeit oder Monat wird, und fasst zusammengehörige Paare (`*_V
 `*_FACTOR`/`*_BASE`) zu einem Feld zusammen. Das ist das Gegenstück zu den Easymodes der WebUI
 (`uiElements.tcl`, `options.tcl`).
 
+Endlose Effekte (`fx-*` in `styles.css`) stehen still, solange ihre Kachel nicht im Bild ist
+(`useOnScreen.ts`): Läuft auch nur einer, zeichnet der Browser 60-mal in der Sekunde. Ein neuer endloser
+Effekt braucht deshalb `animation-play-state: var(--fx-play, running)`, eine Animation per Skript
+`useOnScreen`.
+
 Die Verknüpfungsvorlagen stammen direkt aus den Easymodes der WebUI: `scripts/import-link-profiles.mjs`
 liest `www/config/easymodes/*` aus OpenCCU-Base und schreibt `linkProfiles.json`. Die App lädt die Datei
 erst, wenn jemand eine Verknüpfung öffnet.
