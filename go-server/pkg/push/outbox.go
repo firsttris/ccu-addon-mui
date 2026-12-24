@@ -1,6 +1,7 @@
 package push
 
 import (
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -41,6 +42,39 @@ func (o outgoing) failed(now time.Time) outgoing {
 type outbox struct {
 	mu    sync.Mutex
 	items []outgoing
+	// When the newest notification of a device and tag was created, also of
+	// those that got through: an older one must not follow it
+	newest map[slot]time.Time
+}
+
+// slot is where a notification shows: a newer one replaces the older there
+type slot struct{ endpoint, tag string }
+
+func (o outgoing) slot() slot { return slot{o.endpoint, o.notification.Tag} }
+
+// supersede drops the older notifications o replaces, before o is sent
+func (b *outbox) supersede(o outgoing) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.newest == nil {
+		b.newest = map[slot]time.Time{}
+	}
+	// Nothing older than this is sent anymore
+	maps.DeleteFunc(b.newest, func(_ slot, at time.Time) bool { return o.created.Sub(at) > retryLifetime })
+	if !b.newest[o.slot()].After(o.created) {
+		b.newest[o.slot()] = o.created
+	}
+	b.items = slices.DeleteFunc(b.items, b.outdated)
+}
+
+// outdated: a newer one took its place; b.mu must be held
+func (b *outbox) outdated(o outgoing) bool { return b.newest[o.slot()].After(o.created) }
+
+// isOutdated is outdated for one taken out earlier
+func (b *outbox) isOutdated(o outgoing) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.outdated(o)
 }
 
 // add keeps a notification for later. A newer one with the same tag for the
@@ -48,10 +82,8 @@ type outbox struct {
 func (b *outbox) add(o outgoing) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	same := func(p outgoing) bool {
-		return p.endpoint == o.endpoint && p.notification.Tag == o.notification.Tag
-	}
-	if slices.ContainsFunc(b.items, func(p outgoing) bool { return same(p) && p.created.After(o.created) }) {
+	same := func(p outgoing) bool { return p.slot() == o.slot() }
+	if b.outdated(o) {
 		return
 	}
 	b.items = append(slices.DeleteFunc(b.items, same), o)

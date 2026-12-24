@@ -158,3 +158,46 @@ func TestOutboxWaitsLongerAndStaysSmall(t *testing.T) {
 		t.Errorf("kept %d", len(due))
 	}
 }
+
+// The rule notified again and that got through: the older one that still
+// waits would replace it on the device (same tag) with what is outdated
+func TestAnOlderOneDoesNotFollowANewerOne(t *testing.T) {
+	n, service, now, _ := newOutboxTest(t)
+	service.status = http.StatusServiceUnavailable
+	n.NotifyRule("1", "Fenster", "alt")
+	service.status = http.StatusCreated
+	*now = now.Add(10 * time.Second)
+	n.NotifyRule("1", "Fenster", "neu")
+	*now = now.Add(retryFirst)
+	n.Retry()
+	if len(service.got) != 1 || service.got[0].Body != "neu" {
+		t.Fatalf("expected only the newer one, got %+v", service.got)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// The same while the older one is just being tried and runs into its timeout
+func TestAnOlderOneInFlightDoesNotFollowANewerOne(t *testing.T) {
+	n, service, now, _ := newOutboxTest(t)
+	service.status = http.StatusServiceUnavailable
+	n.NotifyRule("1", "Fenster", "alt")
+	service.status = http.StatusCreated
+	*now = now.Add(retryFirst)
+
+	online := n.client
+	n.client = &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+		n.client = online
+		*now = now.Add(time.Second)
+		n.NotifyRule("1", "Fenster", "neu")
+		return nil, fmt.Errorf("timeout")
+	})}
+	n.Retry()
+	*now = now.Add(retryMax)
+	n.Retry()
+	if len(service.got) != 1 || service.got[0].Body != "neu" {
+		t.Fatalf("expected only the newer one, got %+v", service.got)
+	}
+}

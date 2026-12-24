@@ -205,7 +205,9 @@ func (n *Notifier) Poll() {
 func (n *Notifier) deliver(entry Entry, notification Notification) {
 	now := n.now()
 	notification.Time = now.UnixMilli()
-	n.attempt(entry, outgoing{endpoint: entry.Subscription.Endpoint, notification: notification, created: now})
+	o := outgoing{endpoint: entry.Subscription.Endpoint, notification: notification, created: now}
+	n.outbox.supersede(o)
+	n.attempt(entry, o)
 }
 
 // attempt sends a notification, and keeps it for later when it could not be
@@ -243,6 +245,10 @@ func (n *Notifier) Retry() {
 		entry, ok := n.store.Get(o.endpoint)
 		if !ok {
 			// Unsubscribed meanwhile
+			continue
+		}
+		// A newer one was sent while this round ran
+		if n.outbox.isOutdated(o) {
 			continue
 		}
 		// Not another timeout for each notification of the same device
