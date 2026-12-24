@@ -58,5 +58,10 @@ export const Overview = ({ channels }: { channels: Channel[] }) => {
   if (stats.length === 0) {
     return null;
   }
-  return <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">{stats}</section>;
+  // On phones one card with a row each, so the tiles start on the first screen
+  return (
+    <section className="grid grid-cols-1 max-sm:gap-px max-sm:overflow-hidden max-sm:rounded-2xl max-sm:border max-sm:bg-border sm:grid-cols-3 sm:gap-3">
+      {stats}
+    </section>
+  );
 };

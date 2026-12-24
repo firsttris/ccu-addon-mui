@@ -52,7 +52,7 @@ Alle vier Ansichten sind gleich aufgebaut:
    zum nächsten, nach rechts zum vorigen); Regler, Felder und der Bildschirmrand (Zurück-Geste) bleiben davon
    unberührt.
 2. **Übersicht**: Innentemperatur im Schnitt, eingeschaltete Lichter („5 von 6“), offene Fenster mit
-   Namen. Es erscheint nur, was es an diesem Ort gibt. Im Menü unter *Darstellung* blendet *Übersicht oben* sie
+   Namen. Es erscheint nur, was es an diesem Ort gibt, auf dem Handy in einer Karte mit einer Zeile je Wert. Im Menü unter *Darstellung* blendet *Übersicht oben* sie
    auf diesem Gerät aus, etwa auf einem Wandtablet, wo der Platz den Kacheln gehören soll.
 3. **Abschnitte** nach Art: Klima, Fußbodenheizung, Licht & Schalter, Rollläden, Fenster, Türen,
    Sicherheit, Klima & Wetter, Bewässerung & Wasser, Taster, Eingänge, Energie, System. Was keine eigene Kachel hat, folgt alphabetisch

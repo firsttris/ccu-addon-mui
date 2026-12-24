@@ -1535,6 +1535,34 @@ const stable = async <T>(page: Page, measure: () => Promise<T>) => {
   return JSON.parse(last) as T;
 };
 
+test('zeigt die Übersicht auf dem Handy in einer Karte mit einer Zeile je Kennzahl', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/devices');
+  const label = page.getByRole('main').getByText('Switched on', { exact: true });
+  const overview = label.locator('xpath=ancestor::section[1]');
+  await expect(overview).toContainText('Indoor avg.');
+  await expect(overview).toContainText('Windows open');
+  // Three cards below each other took 300 px of the first screen
+  expect((await overview.boundingBox())?.height).toBeLessThan(170);
+  const row = label.locator('..');
+  expect((await row.getByText(/^\d+ of \d+$/).boundingBox())?.x).toBeGreaterThan(
+    ((await label.boundingBox())?.x ?? 0) + ((await label.boundingBox())?.width ?? 0),
+  );
+});
+
+test('schneidet die Werte der Übersicht auf dem Handy bei großer Schrift nicht ab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/devices');
+  // The browser's font size at 150 %
+  await page.addStyleTag({ content: 'html { font-size: 24px }' });
+  const main = page.getByRole('main');
+  for (const name of ['Indoor avg.', 'Switched on']) {
+    const value = main.getByText(name, { exact: true }).locator('xpath=following-sibling::*[1]');
+    await expect(value).toHaveText(/\d/);
+    expect(await value.evaluate((e) => e.scrollWidth - e.clientWidth), name).toBeLessThanOrEqual(0);
+  }
+});
+
 test('blendet die Übersicht über den Kacheln auf diesem Gerät aus und wieder ein', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/room/1');

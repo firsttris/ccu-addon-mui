@@ -8,6 +8,7 @@ import { formatNumber } from '../lib/format';
 
 // The figures above the tiles, each with a small picture that moves like
 // the tiles do: the thermometer rises, the bulb glows, the window opens.
+// On phones each is a row (label left, figure right), wider a card.
 
 // A number that runs to its new value instead of jumping (only on changes:
 // the first value shows at once)
@@ -56,14 +57,15 @@ const Stat = ({
     <div
       ref={ref}
       className={cn(
-        'tile-edge relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border bg-card p-4',
+        'tile-edge relative flex min-w-0 items-center gap-3 overflow-hidden bg-card px-3.5 py-2 sm:rounded-2xl sm:border sm:p-4',
         effects.on && 'fx-stat-in',
       )}
       style={{ animationDelay: `${index * 70}ms` }}
     >
       {picture}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="text-[13px] text-muted-foreground">{label}</div>
+      {/* With large type the figure moves below the label instead of being cut off */}
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-x-3 max-sm:flex-wrap sm:flex-col sm:items-stretch sm:justify-start sm:gap-0.5">
+        <div className="shrink-0 text-[13px] text-muted-foreground max-sm:mr-auto">{label}</div>
         {children}
       </div>
     </div>
@@ -82,7 +84,7 @@ const PictureBox = ({
   <div
     aria-hidden
     className={cn(
-      'relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-[background] duration-700',
+      'relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg transition-[background] duration-700 sm:size-10 sm:rounded-xl',
       className,
     )}
     style={background ? { background } : undefined}
@@ -157,7 +159,7 @@ export const TemperatureStat = ({ index, average }: { index: number; average: nu
         </PictureBox>
       }
     >
-      <div className="truncate text-xl font-semibold tabular-nums">{formatNumber(shown, 1, 1)} °C</div>
+      <div className="truncate font-semibold sm:text-xl tabular-nums">{formatNumber(shown, 1, 1)} °C</div>
     </Stat>
   );
 };
@@ -203,11 +205,11 @@ export const LightsStat = ({ index, on, total }: { index: number; on: number; to
         </PictureBox>
       }
     >
-      <div key={on} className={cn('truncate text-xl font-semibold tabular-nums', effects.on && 'fx-rise-a')}>
+      <div key={on} className={cn('truncate font-semibold sm:text-xl tabular-nums', effects.on && 'fx-rise-a')}>
         {m.COUNT_OF({ count: on, total })}
       </div>
       {segments ? (
-        <div aria-hidden className="mt-1 flex gap-1">
+        <div aria-hidden className="mt-1 hidden gap-1 sm:flex">
           {Array.from({ length: total }, (_, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: segments of a bar, nothing but their position
@@ -222,7 +224,7 @@ export const LightsStat = ({ index, on, total }: { index: number; on: number; to
           ))}
         </div>
       ) : (
-        <div aria-hidden className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+        <div aria-hidden className="mt-1 h-1 overflow-hidden rounded-full bg-muted max-sm:hidden">
           <div
             className="h-full rounded-full bg-amber-400 transition-[width] duration-700 ease-out"
             style={{ width: `${share * 100}%` }}
@@ -341,7 +343,15 @@ export const WindowsStat = ({ index, open }: { index: number; open: string[] }) 
         </PictureBox>
       }
     >
-      <Running key={value} text={value} className={cn('text-xl font-semibold', effects.on && 'fx-rise-a')} />
+      {/* On phones long names run beside the label as long as 5rem are left there */}
+      <Running
+        key={value}
+        text={value}
+        className={cn(
+          'font-semibold max-sm:grow max-sm:basis-20 max-sm:text-right sm:text-xl',
+          effects.on && 'fx-rise-a',
+        )}
+      />
     </Stat>
   );
 };
