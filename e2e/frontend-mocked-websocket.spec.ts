@@ -42,6 +42,18 @@ test('Raum-Reiter lassen sich auf schmalen Seiten auch mit der Maus durchblätte
   await expect(last).toBeInViewport({ ratio: 0.5 });
 });
 
+test('zeigt auf dem Handy den aktiven Punkt der Einrichten-Navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/rules');
+  const nav = page.getByRole('navigation', { name: /^(Einrichten|Setup)$/ });
+  await expect(nav.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+  await nav.getByRole('link', { name: /Diagramme|Diagrams/ }).click();
+  await expect(page).toHaveURL(/\/diagrams$/);
+  await expect(nav.getByRole('link', { name: /Diagramme|Diagrams/ })).toBeInViewport({ ratio: 1 });
+  // The page itself doesn't scroll sideways
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+});
+
 test('lädt Trades und springt in Trade-Details mit Channels', async ({ page }) => {
   await page.goto('/trades');
 

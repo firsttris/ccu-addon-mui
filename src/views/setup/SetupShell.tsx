@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation } from '@tanstack/react-router';
 import CpuIcon from '~icons/lucide/cpu';
 import RadioIcon from '~icons/lucide/radio';
 import LinkIcon from '~icons/lucide/link';
@@ -19,6 +19,7 @@ import GatewayIcon from '~icons/lucide/router';
 import { useWebSocketContext } from '../../hooks/useWebsocket';
 import { useInbox } from '../../queries';
 import { ElevateDialog } from '../../components/ElevateDialog';
+import { centeredScrollLeft } from '../../components/navTabsModel';
 import { Button } from '../../components/ui/button';
 import { m } from '../../paraglide/messages';
 import { Skeleton } from '../../components/ui/skeleton';
@@ -44,6 +45,31 @@ const NavGroup = ({ title, children }: { title: string; children: ReactNode }) =
   </div>
 );
 
+// On narrow screens the menu is a row that scrolls sideways: it brings the
+// current page's link into view, also when links appear later (the level is
+// known only after the login)
+const useActiveInView = () => {
+  const ref = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again for every page
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const update = () => {
+      const active = row.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) return;
+      const left = active.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+      row.scrollLeft = centeredScrollLeft({ left, width: active.offsetWidth }, row);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    for (const group of row.children) observer.observe(group);
+    return () => observer.disconnect();
+  }, [pathname]);
+  return ref;
+};
+
 // The setup area: a side menu on wide screens (a row of links on narrow
 // ones), the elevation state, and the page. The logic pages (system
 // variables, programs) live in it too, but are open to everyone who may
@@ -54,6 +80,7 @@ export const SetupShell = ({ children, adminOnly = true }: { children: ReactNode
   // Until the server answered the login, the level is not known yet: no
   // notice and placeholders for the admin pages instead of a guess
   const levelKnown = userLevel !== '';
+  const navRef = useActiveInView();
   const [elevating, setElevating] = useState(false);
   const { data: inbox = [] } = useInbox({ enabled: isAdmin && elevated });
 
@@ -63,6 +90,7 @@ export const SetupShell = ({ children, adminOnly = true }: { children: ReactNode
           doesn't move down on long pages only and jump when switching pages */}
       <aside className="lg:sticky lg:top-[81px] lg:w-56 lg:shrink-0 lg:self-start">
         <nav
+          ref={navRef}
           aria-label={m.SETUP()}
           className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:flex-col lg:gap-5"
         >
