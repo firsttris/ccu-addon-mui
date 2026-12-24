@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import SearchIcon from '~icons/lucide/search';
 import { Input } from '../components/ui/input';
 import { useChannels, useDevices, useRooms } from '../queries';
+import { useFocusId } from '../hooks/useFocusFromHash';
 import { usePageTitle } from '../contexts/PageTitleContext';
 import { channelTypeName } from '../i18n/channelTypeNames';
 import { deviceAddressOf } from '../lib/address';
@@ -15,7 +16,12 @@ export const AllDevices = () => {
   const { data: devices } = useDevices();
   const { data: rooms } = useRooms();
   const [query, setQuery] = useState('');
-  const search = useDeferredValue(query);
+  const deferred = useDeferredValue(query);
+  // The address points at a tile (from the command palette): the search may
+  // leave it out, so it ends
+  const pointing = useFocusId() !== undefined;
+  if (pointing && query) setQuery('');
+  const search = pointing ? '' : deferred;
   usePageTitle(m.ALL_DEVICES());
   const found = useMemo(() => {
     const deviceInfo = new Map(devices?.map((d) => [d.address, d]));

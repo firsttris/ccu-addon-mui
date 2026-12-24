@@ -4,17 +4,19 @@ import { focusIdFromHash } from './focusModel';
 
 const LIGHT_MS = 2500;
 
+// The id the URL's hash points at, undefined without one. Of the location the
+// page shows: while the router still loads a new one (another room of the
+// same view), the old room's tiles are on the page
+export const useFocusId = () => focusIdFromHash(useRouterState({ select: (s) => s.resolvedLocation?.hash ?? '' }));
+
 // Scrolls to the element the URL's hash points at (data-focus, see
 // focusModel.ts) and lights it up for a moment. `ready` says the page has
 // its data, so the element can exist; the hash is dropped afterwards so a
 // reload or the back button does not do it again. Returns whether the hash
 // points at something.
 export const useFocusFromHash = (ready: boolean) => {
-  // The location the page shows: while the router still loads a new one
-  // (another room of the same view), the old room's tiles are on the page
-  const hash = useRouterState({ select: (s) => s.resolvedLocation?.hash ?? '' });
   const router = useRouter();
-  const id = focusIdFromHash(hash);
+  const id = useFocusId();
   const done = useRef<string | undefined>(undefined);
   // Kept outside the effect: dropping the hash below runs it again
   const lit = useRef<{ holder: HTMLElement; timer: number } | undefined>(undefined);

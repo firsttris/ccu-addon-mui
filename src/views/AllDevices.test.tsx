@@ -76,4 +76,16 @@ describe('AllDevices', () => {
     await waitFor(() => expect(tile(1)).not.toBeNull());
     expect(tile(2)).toBeNull();
   });
+
+  it('shows the tile the address points at, though the search left it out', async () => {
+    const { router, box, tile } = await open();
+    fireEvent.change(box, { target: { value: 'bad' } });
+    await waitFor(() => expect(tile(1)).toBeNull());
+    // As the command palette does for a channel without a room
+    void router.navigate({ to: '/devices', hash: 'tile-1' } as never);
+    await waitFor(() => expect(tile(1)?.hasAttribute('data-palette-focus')).toBe(true));
+    await waitFor(() => expect(router.state.location.hash).toBe(''));
+    expect(box.value).toBe('');
+    expect(tile(2)).not.toBeNull();
+  });
 });
