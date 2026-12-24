@@ -6,15 +6,16 @@ import { cn } from '../../lib/utils';
 import { formatTemperature } from '../../lib/format';
 
 interface TemperatureDisplayProps {
-  localTarget: number;
-  currentTemperature: number;
+  // undefined: the CCU has no value
+  localTarget: number | undefined;
+  currentTemperature: number | undefined;
   humidity?: number;
   windowOpen: boolean;
   color: string;
 }
 
 // Counts changes of a value, to restart an animation on each one
-const useChangeCount = (value: number) => {
+const useChangeCount = (value: number | undefined) => {
   const [count, setCount] = useState(0);
   const previous = useRef(value);
   useEffect(() => {
@@ -55,13 +56,17 @@ export const TemperatureDisplay: React.FC<TemperatureDisplayProps> = ({
         )}
         style={effects.on ? { textShadow: `0 0 ${18 * effects.k}px ${color}59` } : undefined}
       >
-        {formatTemperature(localTarget)}
-        <span className="ml-0.5 align-top text-lg font-medium text-muted-foreground">°C</span>
+        {localTarget === undefined ? '–' : formatTemperature(localTarget)}
+        {localTarget !== undefined && (
+          <span className="ml-0.5 align-top text-lg font-medium text-muted-foreground">°C</span>
+        )}
       </div>
       <div className="my-1.5 h-px w-8 bg-border" />
       <div className="flex gap-4">
         <div className="flex flex-col items-center">
-          <span className="text-sm font-medium tabular-nums">{formatTemperature(currentTemperature)}°</span>
+          <span className="text-sm font-medium tabular-nums">
+            {currentTemperature === undefined ? '–' : `${formatTemperature(currentTemperature)}°`}
+          </span>
           <span className="text-[10px] tracking-[0.06em] text-muted-foreground uppercase">{m.ACTUAL()}</span>
         </div>
         {humidity !== undefined && humidity > 0 && (

@@ -14,6 +14,7 @@ interface ThermostatIconButtonsProps {
   boostMode: boolean;
   onPowerOff: () => void;
   onToggleMode: () => void;
+  modeDisabled?: boolean;
   onToggleBoost: () => void;
   // BidCos: comfort and lowering temperature
   onComfort?: () => void;
@@ -21,7 +22,7 @@ interface ThermostatIconButtonsProps {
 }
 
 const iconButton =
-  'press flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-5';
+  'press flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5';
 
 export const ThermostatIconButtons: React.FC<ThermostatIconButtonsProps> = ({
   manualMode,
@@ -29,6 +30,7 @@ export const ThermostatIconButtons: React.FC<ThermostatIconButtonsProps> = ({
   boostMode,
   onPowerOff,
   onToggleMode,
+  modeDisabled,
   onToggleBoost,
   onComfort,
   onLowering,
@@ -49,6 +51,7 @@ export const ThermostatIconButtons: React.FC<ThermostatIconButtonsProps> = ({
         type="button"
         className={cn(iconButton, manualMode && 'bg-sky-500/15 text-sky-600 hover:text-sky-600 dark:text-sky-300')}
         onClick={onToggleMode}
+        disabled={modeDisabled}
         title={manualMode ? m.SWITCH_MANUAL() : m.SWITCH_AUTO()}
         aria-label={manualMode ? m.MANUAL() : m.AUTOMATIC()}
       >

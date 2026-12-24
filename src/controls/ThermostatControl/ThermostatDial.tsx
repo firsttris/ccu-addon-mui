@@ -8,8 +8,9 @@ import { m } from '../../paraglide/messages';
 
 interface ThermostatDialProps {
   label: string;
-  currentTemperature: number;
-  localTarget: number;
+  // undefined: the CCU has no value, no dot is shown
+  currentTemperature: number | undefined;
+  localTarget: number | undefined;
   // Color of the target (by temperature, orange while boosting)
   color: string;
   currentColor: string;
@@ -36,6 +37,8 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
 }) => {
   const glowId = useId();
   const effects = useEffects();
+  // An unknown target can still be set: turning starts at the minimum
+  const target = localTarget ?? range.min;
   const { tempToAngle } = useTemperatureConversion(range);
   const { isDragging, svgRef, handlePointerDown, handlePointerMove, handlePointerUp } = useDragInteraction({
     onTemperatureChange,
@@ -43,8 +46,8 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
     range,
   });
 
-  const currentAngle = tempToAngle(currentTemperature);
-  const targetAngle = tempToAngle(localTarget);
+  const currentAngle = tempToAngle(currentTemperature ?? range.min);
+  const targetAngle = tempToAngle(target);
   const minAngle = Math.min(currentAngle, targetAngle);
 
   const backgroundPath = createArcPath(CENTER_X, CENTER_Y, RADIUS, 0, 270);
@@ -59,10 +62,10 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
   // arrows step like the buttons, Home and End go to the ends of the range
   const onKeyDown = (event: React.KeyboardEvent) => {
     const keys: Record<string, number> = {
-      ArrowUp: localTarget + STEP,
-      ArrowRight: localTarget + STEP,
-      ArrowDown: localTarget - STEP,
-      ArrowLeft: localTarget - STEP,
+      ArrowUp: target + STEP,
+      ArrowRight: target + STEP,
+      ArrowDown: target - STEP,
+      ArrowLeft: target - STEP,
       Home: range.min,
       End: range.max,
     };
@@ -83,7 +86,8 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
       aria-label={`${m.TARGET_TEMPERATURE()} ${label}`}
       aria-valuemin={range.min}
       aria-valuemax={range.max}
-      aria-valuenow={localTarget}
+      aria-valuenow={target}
+      aria-valuetext={localTarget === undefined ? '–' : undefined}
       className={`absolute inset-0 size-full touch-none overflow-visible select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -98,7 +102,7 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
       </defs>
       <g transform={`rotate(${ROTATE_ANGLE} ${CENTER_X} ${CENTER_Y})`}>
         <path d={backgroundPath} className="fill-none stroke-muted [stroke-linecap:round]" strokeWidth={18} />
-        {effects.on && (
+        {effects.on && localTarget !== undefined && (
           <g className={demand ? 'fx-breathe' : undefined}>
             <path
               d={targetPathSolid}
@@ -117,12 +121,15 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
           strokeWidth={5}
           opacity={0.5}
         />
-        <path
-          d={targetPathSolid}
-          className="fill-none [stroke-linecap:round] transition-[stroke,stroke-width] duration-300"
-          stroke={color}
-          strokeWidth={width}
-        />
+        {/* Even without a length its round ends would show as a dot */}
+        {localTarget !== undefined && (
+          <path
+            d={targetPathSolid}
+            className="fill-none [stroke-linecap:round] transition-[stroke,stroke-width] duration-300"
+            stroke={color}
+            strokeWidth={width}
+          />
+        )}
         {targetAngle > currentAngle && (
           <path
             d={targetPathDiff}
@@ -132,14 +139,16 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
             opacity={0.4}
           />
         )}
-        <circle
-          cx={currentHandle.x}
-          cy={currentHandle.y}
-          r={5.5}
-          fill={currentColor}
-          className="stroke-background [stroke-width:2.5] pointer-events-none"
-        />
-        {effects.on && (
+        {currentTemperature !== undefined && (
+          <circle
+            cx={currentHandle.x}
+            cy={currentHandle.y}
+            r={5.5}
+            fill={currentColor}
+            className="stroke-background [stroke-width:2.5] pointer-events-none"
+          />
+        )}
+        {effects.on && localTarget !== undefined && (
           <circle
             cx={targetHandle.x}
             cy={targetHandle.y}
@@ -149,13 +158,15 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
             className="pointer-events-none transition-[r,opacity] duration-200"
           />
         )}
-        <circle
-          cx={targetHandle.x}
-          cy={targetHandle.y}
-          r={isDragging ? 14 : 11}
-          fill={color}
-          className="stroke-white [stroke-width:3.5] transition-[r] duration-200"
-        />
+        {localTarget !== undefined && (
+          <circle
+            cx={targetHandle.x}
+            cy={targetHandle.y}
+            r={isDragging ? 14 : 11}
+            fill={color}
+            className="stroke-white [stroke-width:3.5] transition-[r] duration-200"
+          />
+        )}
       </g>
     </svg>
   );

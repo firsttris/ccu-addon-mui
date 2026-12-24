@@ -14,6 +14,10 @@ export interface TemperatureRange {
   off: number;
 }
 
+// A target temperature the device has, undefined for one the CCU has no value
+// for: ReGa then gives none or 0, and no thermostat goes below "off".
+export const knownTarget = (value: unknown) => (typeof value === 'number' && value >= 4.5 ? value : undefined);
+
 export const DEFAULT_RANGE: TemperatureRange = { min: MIN_TEMP, max: MAX_TEMP, off: 4.5 };
 
 // As the WebUI's thermostat control (webui.js, iseThermostat): the device's
