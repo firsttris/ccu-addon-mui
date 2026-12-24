@@ -124,7 +124,7 @@ export const AlarmButton = ({ onClick }: { onClick: () => void }) => {
       onClick={onClick}
       aria-label={`${m.ALARMS()}: ${alarms.length}`}
       className={cn(
-        'press flex h-11 items-center gap-2 rounded-lg bg-red-600 px-3 text-[15px] font-semibold text-white sm:px-4 [&_svg]:size-4',
+        'press flex h-11 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg bg-red-600 px-1.5 text-[15px] font-semibold text-white sm:gap-2 sm:px-4 [&_svg]:size-4',
         effects.on && 'fx-alarm',
       )}
     >

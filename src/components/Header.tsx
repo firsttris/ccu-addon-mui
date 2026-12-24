@@ -66,7 +66,9 @@ const Clock = () => {
   const time = formatDate(now, { hour: '2-digit', minute: '2-digit' });
   return (
     <span className="truncate text-sm text-muted-foreground">
-      {date} · {time}
+      {/* On phones the short weekday, so the time isn't cut off */}
+      <span className="hidden sm:inline">{date}</span>
+      <span className="sm:hidden">{formatDate(now, { weekday: 'short' })}</span> · {time}
     </span>
   );
 };
@@ -406,12 +408,20 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-transparent bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-3 px-4 sm:px-6">
-        <Button variant="outline" size="icon-lg" onClick={() => setMenuOpen(true)} aria-label={m.MENU()}>
+      {/* On phones everything is narrower, so the title has room beside the
+          admin lock, the alarms and the messages */}
+      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-1.5 px-4 sm:gap-3 sm:px-6">
+        <Button
+          variant="outline"
+          size="icon-lg"
+          className="max-sm:w-10"
+          onClick={() => setMenuOpen(true)}
+          aria-label={m.MENU()}
+        >
           <MenuIcon className="size-5" />
         </Button>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-xl leading-tight font-semibold tracking-tight sm:text-2xl">{title}</span>
+          <span className="truncate text-[17px] leading-tight font-semibold tracking-tight sm:text-2xl">{title}</span>
           <Clock />
         </div>
         {arrange?.editing ? (
@@ -457,6 +467,7 @@ export const Header: React.FC = () => {
             <Button
               variant="outline"
               size="icon-lg"
+              className="max-sm:w-10"
               onClick={() => setPaletteOpen(true)}
               aria-label={m.PALETTE_OPEN()}
               title={`${m.PALETTE_OPEN()} (${paletteShortcutLabel(mac)})`}
@@ -472,14 +483,14 @@ export const Header: React.FC = () => {
             type="button"
             onClick={() => setProblemsOpen(true)}
             aria-label={`${m.NOTICES()}: ${problemCount}`}
-            className="press flex h-11 items-center gap-2.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 text-[15px] font-medium text-amber-700 sm:px-4 dark:text-amber-300"
+            className="press flex h-11 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-1.5 text-[15px] font-medium text-amber-700 sm:gap-2.5 sm:px-4 dark:text-amber-300"
             style={
               effects.on
                 ? { boxShadow: `0 0 ${20 * effects.k}px -4px rgba(251,191,36,${Math.min(1, 0.4 * effects.k)})` }
                 : undefined
             }
           >
-            <span className="relative block size-2">
+            <span className="relative hidden size-2 sm:block">
               {effects.on && <span className="absolute inset-0 animate-ping rounded-full bg-amber-400" />}
               <span className="absolute inset-0 rounded-full bg-amber-400" />
             </span>
@@ -494,7 +505,8 @@ export const Header: React.FC = () => {
           role="img"
           aria-label={connected ? m.CONNECTED() : m.CONNECTING()}
           title={connected ? m.CONNECTION_OK() : m.CONNECTING()}
-          className={cn('size-2.5 shrink-0 rounded-full', connected ? 'bg-green-500' : 'bg-red-500')}
+          // On phones only when it matters
+          className={cn('size-2.5 shrink-0 rounded-full', connected ? 'bg-green-500 max-sm:sr-only' : 'bg-red-500')}
           style={connected && effects.on ? { boxShadow: `0 0 ${8 * effects.k}px rgba(34,197,94,0.7)` } : undefined}
         />
       </div>
