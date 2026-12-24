@@ -57,6 +57,10 @@ jobs:
       - name: Protocol types up to date
         run: bun run generate:protocol && git diff --exit-code src/types/protocol.ts
 
+      # Before anything generates the routes and texts: it must work in a fresh clone
+      - name: Type check
+        run: bun run typecheck
+
       - name: Unit tests
         run: bun run test:unit
 
