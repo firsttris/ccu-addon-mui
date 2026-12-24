@@ -123,7 +123,9 @@ step "setup"
 # docs/system-api.md: /hmsl). This repository's owner accepted version 2.0 for
 # this test; another version or text fails here, for them to read it first.
 HMSL_VERSION=2.0
-HMSL_SHA256=aa9639372555d45bf15b818ae303075ce0c27874a11e1276e48f120718bcb912
+# Of OpenCCU-Base's licenses/HMSL2.txt without its BOM and the newline at the
+# end, as occulited cleans it (internal/system/hmsl.go)
+HMSL_SHA256=417cfec04dcad8ad45277a3603b433b065668008b7de7ce5dd7bb8137fff94bf
 accept_hmsl() {
   local code version sha
   code=$(curl -s -o "$OUT/hmsl.json" -w '%{http_code}' --max-time 10 -H "$AUTH" "$BASE/api/system/v1/hmsl?text=0")
