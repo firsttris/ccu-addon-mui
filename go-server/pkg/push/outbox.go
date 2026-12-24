@@ -54,6 +54,8 @@ type slot struct{ endpoint, tag string }
 
 func (o outgoing) slot() slot { return slot{o.endpoint, o.notification.Tag} }
 
+func byCreated(a, b outgoing) int { return a.created.Compare(b.created) }
+
 // supersede drops the older notifications o replaces, before o is sent
 func (b *outbox) supersede(o outgoing) {
 	b.mu.Lock()
@@ -89,6 +91,8 @@ func (b *outbox) add(o outgoing) {
 		return
 	}
 	b.items = append(slices.DeleteFunc(b.items, same), o)
+	// One tried again is back at the end, though older than others
+	slices.SortStableFunc(b.items, byCreated)
 	if extra := len(b.items) - outboxSize; extra > 0 {
 		b.items = slices.Delete(b.items, 0, extra)
 	}
@@ -110,6 +114,5 @@ func (b *outbox) take(now time.Time) []outgoing {
 		}
 	}
 	b.items = later
-	slices.SortStableFunc(due, func(a, b outgoing) int { return a.created.Compare(b.created) })
 	return due
 }

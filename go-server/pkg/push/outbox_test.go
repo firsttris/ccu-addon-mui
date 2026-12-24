@@ -217,3 +217,25 @@ func TestDoesNotRetryWhatTheDeviceSwitchedOff(t *testing.T) {
 		t.Fatalf("sent although switched off: %+v", service.got)
 	}
 }
+
+// One tried again goes back behind newer ones, but is still the oldest
+func TestAFullOutboxDropsTheOldest(t *testing.T) {
+	start := time.Unix(0, 0)
+	var b outbox
+	b.add(outgoing{created: start, next: start, notification: Notification{Tag: "oldest"}})
+	for i := 1; i < outboxSize; i++ {
+		at := start.Add(time.Duration(i) * time.Second)
+		b.add(outgoing{created: at, next: at.Add(time.Hour), notification: Notification{Tag: fmt.Sprint(i)}})
+	}
+	for _, o := range b.take(start) {
+		b.add(o.failed(start))
+	}
+	b.add(outgoing{created: start.Add(time.Hour), notification: Notification{Tag: "new"}})
+	kept := map[string]bool{}
+	for _, o := range b.take(start.Add(3 * time.Hour)) {
+		kept[o.notification.Tag] = true
+	}
+	if kept["oldest"] || !kept["1"] {
+		t.Errorf("dropped a newer one: oldest kept %v, second kept %v", kept["oldest"], kept["1"])
+	}
+}
