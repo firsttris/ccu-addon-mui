@@ -88,4 +88,13 @@ describe('AllDevices', () => {
     expect(box.value).toBe('');
     expect(tile(2)).not.toBeNull();
   });
+
+  it('says nothing was found, not that loading failed, when a later reload fails', async () => {
+    const { client, box } = await open();
+    server.failing = true;
+    await act(() => client.refetchQueries({ queryKey: ['channels'] }));
+    fireEvent.change(box, { target: { value: 'garage' } });
+    expect(await screen.findByText(/^(Nichts gefunden\.|Nothing found\.)$/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

@@ -59,7 +59,8 @@ export const AllDevices = () => {
       }
       channelsByType={found}
       isLoading={isLoading}
-      error={error}
+      // With devices loaded before, an empty page is the search's doing
+      error={channelsByType.length > 0 ? null : error}
       onRetry={() => refetch()}
       empty={search.trim() ? m.NO_RESULTS() : undefined}
     />
