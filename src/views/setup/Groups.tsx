@@ -178,7 +178,7 @@ const GroupList = ({ list, title, placeholder }: { list: List; title: string; pl
 
 // Creating, renaming and deleting rooms and trades, and their channels
 export const Groups = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.ROOMS_AND_TRADES());
   return (
     <>
       <div className="flex flex-col gap-1">

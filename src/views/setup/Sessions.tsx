@@ -14,7 +14,7 @@ const lastUsedStyle: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSty
 
 // Devices logged in to the add-on; a lost tablet can be logged out here
 export const Sessions = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.SESSIONS());
   const { showToast } = useToast();
   const { data: sessions = [], isPending: loading } = useSessions({ enabled: true });
   const revoke = useRevokeSession();

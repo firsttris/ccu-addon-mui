@@ -921,6 +921,7 @@ test('legt CCU-Benutzer an, ändert ihre Rechte und löscht sie', async ({ page 
 test('meldet einen Benutzer automatisch an, Administratoren nie', async ({ page, browser }) => {
   await login(page);
   await page.goto('/setup/users');
+  await expect(page).toHaveTitle('Benutzer · MUI');
   const panel = page.getByRole('region', { name: 'Benutzer' });
   await panel.getByRole('button', { name: 'Neuer Benutzer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Neuer Benutzer' });
@@ -1633,7 +1634,7 @@ test('schaltet SSH ein und setzt den Sicherheitsschlüssel', async ({ page }) =>
   await reloaded.getByLabel('Schlüssel wiederholen').fill('Neuer_Key_1');
   await reloaded.getByRole('button', { name: 'Schlüssel setzen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sicherheitsschlüssel (HomeMatic)' });
-  await expect(dialog).toContainText('Notieren Sie den Schlüssel');
+  await expect(dialog).toContainText('Notier den Schlüssel');
   await saveWithSession(
     dialog.getByRole('button', { name: 'Schlüssel setzen' }),
     dialog,
@@ -1683,7 +1684,7 @@ test('stellt die Sprache des Benutzers um, wie User.setLanguage', async ({ page 
   await page.getByRole('button', { name: 'Menü' }).click();
   const german = page.getByRole('radiogroup', { name: 'Sprache' });
   await expect(german.getByRole('radio', { name: 'Automatisch' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('Gilt für Ihren CCU-Benutzer')).toBeVisible();
+  await expect(page.getByText('Gilt für deinen CCU-Benutzer')).toBeVisible();
   // The app reloads in English
   await german.getByRole('radio', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Menu' }).click();

@@ -126,7 +126,7 @@ docs/                diese Dokumentation
   (`style={{ stopColor: color }}`): Die Laufzeit TanStack Redact setzt in camelCase nur `clip…`, `fill…` und
   `stroke…` richtig (siehe [Architektur](architektur.md#entscheidungen)). Echte SVG-Attribute wie `viewBox`
   oder `stdDeviation` bleiben, wie sie sind.
-- **Texte** der Oberfläche gibt es auf Deutsch und Englisch. Halte sie kurz und vermeide Fachjargon, wo es
+- **Texte** der Oberfläche gibt es auf Deutsch und Englisch, auf Deutsch mit „du“. Halte sie kurz und vermeide Fachjargon, wo es
   geht.
 - **Ein Feature, ein Pull Request.** Kleine PRs lassen sich leichter prüfen. Gemergt wird, wenn die CI grün
   ist.

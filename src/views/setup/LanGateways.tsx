@@ -289,7 +289,7 @@ const Assignment = ({
 // changed and removed together and taken on the next start; a new key for
 // HM-LGW and RS485 gateways; and which radio module serves each device.
 export const LanGateways = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.LGW_TITLE());
   const { request } = useWebSocketActions();
   const { userLevel, elevated } = useWebSocketContext();
   const { showToast } = useToast();
