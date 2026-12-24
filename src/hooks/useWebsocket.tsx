@@ -245,8 +245,11 @@ export const useWebsocket = () => {
     onOpen: () => {
       openedRef.current = true;
     },
-    onClose: () => {
-      nextPath();
+    onClose: (event) => {
+      // A connection given up as dead (useHeartbeat) closes after the next
+      // one was started: its path was left already
+      const current = getWebSocket();
+      if (!current || event.target === current) nextPath();
     },
     shouldReconnect: () => true,
     reconnectInterval: 3000,
