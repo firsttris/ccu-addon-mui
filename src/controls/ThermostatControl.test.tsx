@@ -182,4 +182,26 @@ describe('ThermostatControl', () => {
     rerender(at(21, 0));
     expect(container.textContent).toMatch(/\D0[.,]0°/);
   });
+
+  // MANU_MODE needs a temperature
+  it('offers no manual mode on a BidCos thermostat without a temperature to hold', () => {
+    setDataPoint.mockClear();
+    renderWithTheme(
+      <ThermostatControl
+        channel={channel('CLIMATECONTROL_RT_TRANSCEIVER', 'BidCos-RF', {
+          SET_TEMPERATURE: null,
+          ACTUAL_TEMPERATURE: null,
+          CONTROL_MODE: null,
+          BOOST_MODE: false,
+        })}
+      />,
+    );
+    const mode = () => screen.getByRole('button', { name: /^(Automatik|Automatic|Auto)/ }) as HTMLButtonElement;
+    expect(mode().disabled).toBe(true);
+    // Once a temperature is chosen there is one
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowUp' });
+    expect(mode().disabled).toBe(false);
+    fireEvent.click(mode());
+    expect(setDataPoint).toHaveBeenCalledWith('BidCos-RF', 'A:1', 'MANU_MODE', 5.5);
+  });
 });

@@ -204,6 +204,8 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
             onLowering={canComfortLowering ? () => set('LOWERING_MODE', true) : undefined}
             onPowerOff={handlePowerOff}
             onToggleMode={handleToggleMode}
+            // MANU_MODE takes the temperature to hold
+            modeDisabled={bidcos && !manualMode && localTarget === undefined}
             onToggleBoost={handleToggleBoost}
           />
         </div>
