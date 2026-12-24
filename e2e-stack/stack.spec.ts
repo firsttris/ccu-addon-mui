@@ -316,6 +316,18 @@ test('führt Programme aus und schaltet sie als Administrator aktiv', async ({ p
   await expect(list.getByRole('listitem').filter({ hasText: 'Urlaub' })).not.toContainText('inaktiv');
 });
 
+// Admin mode, an alarm and messages at once: the most the header has to show
+test('zeigt den Seitentitel auf dem Handy ganz', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('button', { name: /^Admin-Rechte beenden/ })).toBeVisible();
+  await expect(header.getByRole('button', { name: /^Alarme: / })).toBeVisible();
+  await expect(header.getByRole('button', { name: /^Meldungen: / })).toBeVisible();
+  const title = header.getByText('Wohnzimmer', { exact: true });
+  await expect.poll(() => title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test('meldet ein anderes Gerät ab', async ({ page, browser }) => {
   // A second device, e.g. the wall tablet
   const tabletContext = await browser.newContext({ locale: 'de-DE', serviceWorkers: 'block' });
