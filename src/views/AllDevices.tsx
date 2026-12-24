@@ -6,6 +6,7 @@ import { useFocusId } from '../hooks/useFocusFromHash';
 import { usePageTitle } from '../contexts/PageTitleContext';
 import { channelTypeName } from '../i18n/channelTypeNames';
 import { deviceAddressOf } from '../lib/address';
+import { controlOverrides } from '../controls/registry';
 import { searchChannels } from './allDevicesModel';
 import { Dashboard } from './Dashboard';
 import { m } from '../paraglide/messages';
@@ -26,19 +27,24 @@ export const AllDevices = () => {
   const found = useMemo(() => {
     const deviceInfo = new Map(devices?.map((d) => [d.address, d]));
     const roomNames = new Map(rooms?.map((r) => [r.id, r.name]));
-    return searchChannels(channelsByType, search, (channel) => {
-      const device = deviceInfo.get(deviceAddressOf(channel.address));
-      return [
-        // Its tile may show a name of its own (useTileNames)
-        channel.displayName ?? '',
-        channel.name,
-        device?.name ?? '',
-        device?.type ?? '',
-        channel.address,
-        channelTypeName(channel.type),
-        ...(channel.rooms ?? []).map((id) => roomNames.get(id) ?? ''),
-      ];
-    });
+    return searchChannels(
+      channelsByType,
+      search,
+      (channel) => {
+        const device = deviceInfo.get(deviceAddressOf(channel.address));
+        return [
+          // Its tile may show a name of its own (useTileNames)
+          channel.displayName ?? '',
+          channel.name,
+          device?.name ?? '',
+          device?.type ?? '',
+          channel.address,
+          channelTypeName(channel.type),
+          ...(channel.rooms ?? []).map((id) => roomNames.get(id) ?? ''),
+        ];
+      },
+      (type) => controlOverrides[type]?.per === 'device',
+    );
   }, [channelsByType, devices, rooms, search]);
   return (
     <Dashboard
