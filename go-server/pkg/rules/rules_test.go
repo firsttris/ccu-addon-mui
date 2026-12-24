@@ -138,6 +138,31 @@ func TestRereadTakesAllValuesAtOnce(t *testing.T) {
 	}
 }
 
+// Values are kept for all channels. Those no rule needed while Reread read
+// are outdated as well: a rule made (or enabled) later reads them first
+func TestRuleMadeAfterLostEvents(t *testing.T) {
+	values := fakeValues{
+		"003660C9930AB6:1": {"STATE": 0},
+		"000A9D89A7AF25:1": {"ACTUAL_TEMPERATURE": 16.5},
+	}
+	rule := window(0)
+	rule.Enabled = false
+	e, sent, _ := setup(t, rule, values)
+	e.OnEvent("003660C9930AB6:1", "STATE", 1)
+	// Closed meanwhile, the event was lost
+	e.Reread()
+	rule = e.store.List()[0]
+	rule.Enabled = true
+	if _, _, err := e.store.Save(rule); err != nil {
+		t.Fatal(err)
+	}
+	e.Reset(rule.ID)
+	e.Evaluate()
+	if len(*sent) != 0 {
+		t.Errorf("notified the window closed long ago as open: %v", *sent)
+	}
+}
+
 type valuesFunc func(address string) map[string]any
 
 func (f valuesFunc) GetParamset(_, address, _ string) (map[string]any, error) { return f(address), nil }

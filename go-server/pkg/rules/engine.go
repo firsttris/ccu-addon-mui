@@ -3,6 +3,7 @@ package rules
 import (
 	"context"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -214,16 +215,19 @@ func (e *Engine) load(rules []Rule) {
 
 // Reread reads the values of all rules' channels again, after events were
 // lost, and evaluates. A channel that can't be read keeps its values; one
-// reported meanwhile is newer than what was read.
+// reported meanwhile is newer than what was read. The values of all other
+// channels are dropped: a rule that needs them later reads them first.
 func (e *Engine) Reread() {
 	e.rereadMu.Lock()
 	defer e.rereadMu.Unlock()
 	type channel struct{ iface, address string }
 	channels := map[channel]bool{}
+	needed := map[string]bool{}
 	for _, r := range e.store.List() {
 		for _, c := range r.Conditions {
 			if r.Enabled {
 				channels[channel{c.InterfaceName, c.Address}] = true
+				needed[c.Address] = true
 			}
 		}
 	}
@@ -246,6 +250,13 @@ func (e *Engine) Reread() {
 		}
 	}
 	e.mu.Lock()
+	for key := range e.current {
+		address, _, _ := strings.Cut(key, ".")
+		if !needed[address] && !e.reported[key] {
+			delete(e.current, key)
+			delete(e.loaded, address)
+		}
+	}
 	for key, n := range read {
 		if !e.reported[key] {
 			e.current[key] = n
