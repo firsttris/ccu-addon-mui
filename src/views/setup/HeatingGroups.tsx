@@ -69,7 +69,7 @@ const DeleteGroup = ({ group, onClose }: { group: HeatingGroup; onClose: () => v
 // them goes through the HMServer as in the WebUI ("Einstellungen ›
 // Gruppen", GroupEditPage.ftl).
 export const HeatingGroups = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.HG_TITLE());
   const { request } = useWebSocketActions();
   const { elevated } = useWebSocketContext();
   const [editing, setEditing] = useState<HeatingGroup | 'new' | null>(null);

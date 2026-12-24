@@ -139,7 +139,7 @@ export const SystemInfo = () => {
 
 // Versions and the radio modules with their duty cycle
 const Versions = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.SYSTEM());
   const { data, isError } = useSystemInfo();
   const { elevated, capabilities } = useWebSocketContext();
   const [uploading, setUploading] = useState(false);

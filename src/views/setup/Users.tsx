@@ -42,7 +42,7 @@ const failed = (error: unknown) => errorText(error, m.CHANGE_FAILED, { EXISTS: m
 // The CCU users with their rights, as the WebUI's user administration
 // (userAdministration.htm, userAccountConfigAdmin.htm)
 export const Users = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.USERS());
   const { request } = useWebSocketActions();
   const { showToast } = useToast();
   const queryClient = useQueryClient();

@@ -133,7 +133,7 @@ const TempKeyDialog = ({ serial, onRetry, onClose }: { serial: string; onRetry: 
 
 // Pairing new devices and accepting them from the inbox
 export const Pairing = () => {
-  usePageTitle(m.SETUP());
+  usePageTitle(m.PAIRING());
   const { showToast } = useToast();
   const [interfaceName, setInterfaceName] = useState(INTERFACES[0]);
   const { data: connected = [] } = useInterfaces();

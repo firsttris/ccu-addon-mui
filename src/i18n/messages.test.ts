@@ -33,4 +33,13 @@ describe('messages', () => {
       ).toEqual([]);
     }
   });
+
+  // "Prüfen Sie", "wenn Sie": the app says "du". A "Sie" that starts a
+  // sentence may mean "they".
+  it('addresses the user informally in German', () => {
+    const formal = Object.entries(de).filter(([, text]) =>
+      /[a-zäöüß,] Sie\b|\b(Ihnen|Ihren|Ihrem)\b/.test(String(text)),
+    );
+    expect(formal).toEqual([]);
+  });
 });
