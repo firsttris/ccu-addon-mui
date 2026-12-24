@@ -111,6 +111,9 @@ Ebenso Alarme und Servicemeldungen: Nach `getAlarmMessages` schickt der Server b
 `{"type": "serviceMessages", "messages": [ … ]}`. Die Servicemeldungen liest er kurz nach einem Event
 eines Wartungswerts (`UNREACH`, `LOW_BAT`, `CONFIG_PENDING` …) neu, sonst alle 5 Minuten.
 
+Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt der Server allen Verbindungen
+`{"type": "resync"}`. Die App lädt dann neu, was sie anzeigt.
+
 ## Rechte
 
 | Kürzel | Wer darf |

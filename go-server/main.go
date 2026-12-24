@@ -85,14 +85,23 @@ func run(ctx context.Context, cfg *config.Config) error {
 		deviceAddress, _, _ := strings.Cut(address, ":")
 		deviceRPC.Forget(interfaceName, deviceAddress)
 	}
+	// Events were lost: who keeps values reads them again
+	eventsLost := throttle(resyncDelay, resyncPause, func() {
+		logger.Info("🔄 Events were lost: reading the values again")
+		wsServer.BroadcastResync()
+		if ruleEngine != nil {
+			ruleEngine.Reread()
+		}
+	})
 	// The platform's event stream (openccu-lite), or a callback server the
 	// interface processes report to (init)
 	var rpcServer *xmlrpc.Server
 	if platform.events != nil {
-		go platform.events(ctx, handleEvent, deviceChanged)
+		go platform.events(ctx, handleEvent, deviceChanged, eventsLost)
 	} else {
 		rpcServer = xmlrpc.NewServer(cfg, handleEvent)
 		rpcServer.SetDeviceChangeHandler(deviceChanged)
+		rpcServer.SetEventsLostHandler(eventsLost)
 	}
 
 	go func() {
@@ -219,8 +228,8 @@ func shutdown(wsServer *websocket.Server, rpcServer *xmlrpc.Server, platform pla
 // step once the servers listen. Any may be nil.
 type platformHooks struct {
 	// events delivers the interfaces' events instead of the callback
-	// server, until ctx ends
-	events         func(ctx context.Context, handle func(*types.CCUEvent), deviceChanged func(iface, address string))
+	// server, until ctx ends; eventsLost when some may be missing
+	events         func(ctx context.Context, handle func(*types.CCUEvent), deviceChanged func(iface, address string), eventsLost func())
 	recordDiagrams func(ctx context.Context)
 	event          func(event *types.CCUEvent)
 	start          func()

@@ -70,6 +70,48 @@ func TestRuleNotifiesAfterTheDurationOnce(t *testing.T) {
 	}
 }
 
+// Events were lost (the interface restarted): the values are read again
+func TestRereadAfterLostEvents(t *testing.T) {
+	values := fakeValues{
+		"003660C9930AB6:1": {"STATE": 0},
+		"000A9D89A7AF25:1": {"ACTUAL_TEMPERATURE": 16.5},
+	}
+	e, sent, _ := setup(t, window(0), values)
+	e.Evaluate()
+	values["003660C9930AB6:1"]["STATE"] = 1
+	delete(values, "000A9D89A7AF25:1") // can't be read: keeps its value
+	e.Evaluate()
+	if len(*sent) != 0 {
+		t.Fatal("notified without the event")
+	}
+	e.Reread()
+	if len(*sent) != 1 {
+		t.Fatalf("the window opened meanwhile was missed: %v", *sent)
+	}
+}
+
+// An event during the read is newer than what the read brings
+func TestRereadKeepsEventsMeanwhile(t *testing.T) {
+	e, sent, _ := setup(t, window(0), nil)
+	e.OnEvent("003660C9930AB6:1", "STATE", 0)
+	e.OnEvent("000A9D89A7AF25:1", "ACTUAL_TEMPERATURE", 16.5)
+	e.values = valuesFunc(func(address string) map[string]any {
+		if address != "003660C9930AB6:1" {
+			return nil
+		}
+		e.OnEvent(address, "STATE", 1)
+		return map[string]any{"STATE": 0}
+	})
+	e.Reread()
+	if e.current["003660C9930AB6:1.STATE"] != 1 || len(*sent) != 1 {
+		t.Errorf("the older value won, sent %v", *sent)
+	}
+}
+
+type valuesFunc func(address string) map[string]any
+
+func (f valuesFunc) GetParamset(_, address, _ string) (map[string]any, error) { return f(address), nil }
+
 func TestRuleNeedsAllConditions(t *testing.T) {
 	e, sent, _ := setup(t, window(0), fakeValues{
 		"003660C9930AB6:1": {"STATE": 1},

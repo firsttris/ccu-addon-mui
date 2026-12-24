@@ -23,8 +23,13 @@ type Engine struct {
 	notify func(Rule)
 	now    func() time.Time
 
+	// One Reread at a time
+	rereadMu sync.Mutex
+
 	mu      sync.Mutex
 	current map[string]float64
+	// The values events brought while Reread reads, nil otherwise
+	reported map[string]bool
 	// Since when a rule's conditions hold, and whether it notified since
 	since map[string]time.Time
 	fired map[string]bool
@@ -116,6 +121,9 @@ func (e *Engine) OnEvent(address, datapoint string, value any) {
 	key := address + "." + datapoint
 	e.mu.Lock()
 	e.current[key] = n
+	if e.reported != nil {
+		e.reported[key] = true
+	}
 	e.mu.Unlock()
 	for _, r := range e.store.List() {
 		for _, c := range r.Conditions {
@@ -202,6 +210,45 @@ func (e *Engine) load(rules []Rule) {
 			logger.Error("Rules: reading the values of "+ch.address+" failed:", err)
 		}
 	}
+}
+
+// Reread reads the values of all rules' channels again, after events were
+// lost, and evaluates. A channel that can't be read keeps its values; one
+// reported meanwhile is newer than what was read.
+func (e *Engine) Reread() {
+	e.rereadMu.Lock()
+	defer e.rereadMu.Unlock()
+	type channel struct{ iface, address string }
+	channels := map[channel]bool{}
+	for _, r := range e.store.List() {
+		for _, c := range r.Conditions {
+			if r.Enabled {
+				channels[channel{c.InterfaceName, c.Address}] = true
+			}
+		}
+	}
+	e.mu.Lock()
+	e.reported = map[string]bool{}
+	e.mu.Unlock()
+	for ch := range channels {
+		values, err := e.values.GetParamset(ch.iface, ch.address, "VALUES")
+		if err != nil {
+			logger.Error("Rules: reading the values of "+ch.address+" again failed:", err)
+			continue
+		}
+		e.mu.Lock()
+		for name, value := range values {
+			key := ch.address + "." + name
+			if n, ok := number(value); ok && !e.reported[key] {
+				e.current[key] = n
+			}
+		}
+		e.mu.Unlock()
+	}
+	e.mu.Lock()
+	e.reported = nil
+	e.mu.Unlock()
+	e.Evaluate()
 }
 
 // Evaluate checks every rule and notifies those whose time has come. A rule

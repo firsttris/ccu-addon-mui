@@ -26,6 +26,7 @@ export type ServerMessage =
   | SysvarsMessage
   | AlarmMessagesMessage
   | ServiceMessagesMessage
+  | ResyncMessage
   | SelfUpdateProgressMessage
   | GetRoomsResponse
   | GetTradesResponse
@@ -5893,4 +5894,13 @@ export interface SelfUpdateProgressMessage {
    * download: the size of the archive, if the server knows it
    */
   total?: number;
+}
+/**
+ * Sent unasked to every connection after events of the CCU were lost (an interface process restarted): the app reads its values again
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "ResyncMessage".
+ */
+export interface ResyncMessage {
+  type: "resync";
 }
