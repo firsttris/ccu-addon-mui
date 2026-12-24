@@ -39,6 +39,8 @@
    whatever sticks to the bottom stays above it */
 :root {
   --bottom-bar: 0px;
+  /* What the keyboard focuses is scrolled above it as well */
+  scroll-padding-bottom: var(--bottom-bar);
 }
 @media (width < 40rem) {
   :root:has([data-bottom-bar]) {

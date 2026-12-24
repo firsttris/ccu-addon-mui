@@ -1631,6 +1631,26 @@ test('wechselt auf dem Handy mit der unteren Leiste die Ansicht', async ({ page 
   await expect(page.getByRole('banner').getByRole('button', { name: /^(Menü|Menu)$/ })).toBeVisible();
 });
 
+test('zeigt mit der Tastatur Fokussiertes über der unteren Leiste', async ({ page }) => {
+  // As with a narrow window or the page zoomed to 400 %
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/room/1');
+  await expect(page.getByText('Wohnzimmer Licht')).toBeVisible();
+  const barTop = (await page.locator('[data-bottom-bar]').boundingBox())?.y ?? 0;
+
+  const behindBar: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el?.closest('main')) return null;
+      return { name: el.getAttribute('aria-label') ?? el.textContent, top: el.getBoundingClientRect().top };
+    });
+    if (focused && focused.top >= barTop) behindBar.push(`${focused.name}`);
+  }
+  expect(behindBar).toEqual([]);
+});
+
 test('bietet das Anordnen auf dem Handy im Menü an', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/room/1');
