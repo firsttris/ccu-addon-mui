@@ -46,8 +46,8 @@ export const useFocusFromHash = (ready: boolean) => {
     box?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     unlight();
     holder.setAttribute('data-palette-focus', '');
-    const { pathname, searchStr } = router.state.location;
-    router.history.replace(pathname + searchStr);
+    // Without resetScroll: false the router scrolls back to the top
+    void router.navigate({ to: router.state.location.pathname, search: true, replace: true, resetScroll: false });
     lit.current = { holder, timer: window.setTimeout(unlight, LIGHT_MS) };
   }, [id, ready, router]);
   return id !== undefined;

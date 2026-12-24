@@ -1918,6 +1918,30 @@ test('Befehlspalette: ein Gerät öffnet seinen Raum und hebt die Kachel hervor'
   await expect(lit).toHaveCount(0, { timeout: 5000 });
 });
 
+test('Befehlspalette: springt auf dem Handy zu einer Kachel weit unten, auch aus der Suche', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/devices');
+  await page.getByRole('searchbox').fill('beet bewässerung');
+  await expect(page.locator('[data-slot="tile"]')).toHaveCount(1);
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('rauchmelder flur');
+  await page
+    .getByRole('option', { name: /Rauchmelder Flur/ })
+    .first()
+    .click();
+  const tile = page.locator('[data-palette-focus] > *');
+  await expect(tile).toContainText('Rauchmelder Flur');
+  await expect(tile).toBeInViewport({ ratio: 1 });
+  // Above the bar at the bottom
+  const barTop = (await page.locator('[data-bottom-bar]').boundingBox())?.y ?? 0;
+  await expect
+    .poll(async () => {
+      const box = await page.getByRole('group', { name: 'Rauchmelder Flur' }).first().boundingBox();
+      return box && box.y > 0 && box.y + box.height <= barTop;
+    })
+    .toBe(true);
+});
+
 test('Befehlspalette: eine Systemvariable öffnet die Liste und hebt ihre Zeile hervor', async ({ page }) => {
   await page.goto('/room/1');
   await expect(page.getByText('Wohnzimmer Licht')).toBeVisible();
