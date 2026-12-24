@@ -3,11 +3,14 @@ package diagrams
 import (
 	"context"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 )
+
+func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 
 func TestStore(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "diagrams.json")
@@ -81,9 +84,10 @@ func TestRecorder(t *testing.T) {
 	r.Record(key, 24.0, now.Add(time.Minute))
 	r.Record("A:1.STATE", true, now)
 
-	// Not written yet, but shown
+	// Not written yet, but shown. The first minute: 20 for 10 s, 22 for 20 s
+	minute := (20.0*10 + 22*20) / 30
 	points := r.Query(key, now.Add(-time.Hour).Unix(), now.Add(time.Hour).Unix(), 0)
-	if len(points) != 2 || points[0].Avg != 21 || points[0].Min != 20 || points[0].Max != 22 || points[0].N != 2 || points[1].Avg != 24 {
+	if len(points) != 2 || !near(points[0].Avg, minute) || points[0].Min != 20 || points[0].Max != 22 || points[0].N != 2 || points[1].Avg != 24 {
 		t.Fatalf("points: %+v", points)
 	}
 	if p := r.Query("A:1.STATE", now.Add(-time.Hour).Unix(), now.Add(time.Hour).Unix(), 0); len(p) != 1 || p[0].Avg != 1 {
@@ -105,12 +109,13 @@ func TestRecorder(t *testing.T) {
 		t.Error("unfinished hour written")
 	}
 	points = r.Query(key, now.Add(-time.Hour).Unix(), now.Add(time.Hour).Unix(), 0)
-	if len(points) != 2 || points[0].Avg != 21 {
+	if len(points) != 2 || !near(points[0].Avg, minute) {
 		t.Errorf("after flush: %+v", points)
 	}
-	// A year is read per hour
+	// A year is read per hour: until now 20 for 10 s, 22 for 50 s, 24 for 60 s
+	hour := (20.0*10 + 22*50 + 24*60) / 120
 	year := r.Query(key, now.AddDate(-1, 0, 0).Unix(), now.Add(time.Hour).Unix(), 0)
-	if len(year) != 1 || year[0].Avg != 22 || year[0].N != 3 || year[0].T != time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC).Unix() {
+	if len(year) != 1 || !near(year[0].Avg, hour) || year[0].N != 3 || year[0].T != time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC).Unix() {
 		t.Errorf("year: %+v", year)
 	}
 
@@ -121,7 +126,7 @@ func TestRecorder(t *testing.T) {
 	}
 	r.Record(key, 26.0, now)
 	year = r.Query(key, now.AddDate(-1, 0, 0).Unix(), now.Add(time.Hour).Unix(), 0)
-	if len(year) != 1 || year[0].N != 4 || year[0].Max != 26 || year[0].Avg != 23 {
+	if len(year) != 1 || year[0].N != 4 || year[0].Max != 26 || !near(year[0].Avg, (hour*3+26)/4) {
 		t.Errorf("merged: %+v", year)
 	}
 
@@ -168,7 +173,7 @@ func TestImportAndPrune(t *testing.T) {
 	if _, err := os.Stat(r.file(minuteRes, key, old.Unix())); err == nil {
 		t.Error("old minute imported")
 	}
-	if p := r.Query(key, now.AddDate(-1, 0, 0).Unix(), now.Unix(), 0); len(p) != 2 || p[0].Avg != 50 || p[1].Avg != 61 {
+	if p := r.Query(key, now.AddDate(-1, 0, 0).Unix(), now.Unix(), 0); len(p) != 2 || p[0].Avg != 50 || !near(p[1].Avg, (60.0+62*3599)/3600) {
 		t.Errorf("imported: %+v", p)
 	}
 	if p := r.Query(key, now.Add(-2*time.Hour).Unix(), now.Unix(), 0); len(p) != 1 || p[0].N != 2 {

@@ -16,17 +16,6 @@ import (
 	"time"
 )
 
-// Point is the values of a series in one interval: their average, minimum
-// and maximum and how many there were. T is the interval's start (Unix
-// seconds).
-type Point struct {
-	T   int64
-	Avg float64
-	Min float64
-	Max float64
-	N   int
-}
-
 // Recorder keeps the values of the wanted series: per minute for
 // MinuteRetention (dir/minute, left out of CCU backups by .nobackup, see
 // the WebUI's backup.tcl --exclude-tag) and per hour for good (dir/hour).
@@ -38,7 +27,7 @@ type Recorder struct {
 
 	mu      sync.Mutex
 	wanted  map[string]bool
-	current [2]map[string]*Point
+	current [2]map[string]*openPoint
 	pending [2]map[string][]Point
 	// The latest value of each series, for the current value shown: the
 	// points only hold averages per interval
@@ -65,7 +54,7 @@ const minuteRange = 8 * 24 * time.Hour
 func NewRecorder(dir string) *Recorder {
 	r := &Recorder{dir: dir, now: time.Now, wanted: map[string]bool{}, last: map[string]Sample{}}
 	for i := range r.current {
-		r.current[i] = map[string]*Point{}
+		r.current[i] = map[string]*openPoint{}
 		r.pending[i] = map[string][]Point{}
 	}
 	return r
@@ -94,33 +83,18 @@ func (r *Recorder) Record(key string, value any, at time.Time) {
 		r.last[key] = Sample{T: at.Unix(), V: v}
 	}
 	for res := range resolutions {
-		start := at.Unix() - mod(at.Unix(), resolutions[res].period)
+		period := resolutions[res].period
+		start := at.Unix() - mod(at.Unix(), period)
 		p := r.current[res][key]
-		if p != nil && p.T != start {
-			r.pending[res][key] = append(r.pending[res][key], *p)
-			p = nil
+		if p != nil && p.T == start {
+			p.add(v, unixSeconds(at))
+			continue
 		}
-		if p == nil {
-			p = &Point{T: start, Min: v, Max: v}
-			r.current[res][key] = p
+		if p != nil {
+			r.pending[res][key] = append(r.pending[res][key], p.until(unixSeconds(at), period))
 		}
-		p.add(v, 1)
+		r.current[res][key] = newOpenPoint(start, v, unixSeconds(at))
 	}
-}
-
-func (p *Point) add(v float64, n int) {
-	p.Avg = (p.Avg*float64(p.N) + v*float64(n)) / float64(p.N+n)
-	p.N += n
-	p.Min = math.Min(p.Min, v)
-	p.Max = math.Max(p.Max, v)
-}
-
-// merge combines two points of the same interval
-func (p *Point) merge(o Point) {
-	p.Avg = (p.Avg*float64(p.N) + o.Avg*float64(o.N)) / float64(p.N+o.N)
-	p.N += o.N
-	p.Min = math.Min(p.Min, o.Min)
-	p.Max = math.Max(p.Max, o.Max)
 }
 
 func mod(a, b int64) int64 {
@@ -177,12 +151,12 @@ func (r *Recorder) file(res int, key string, t int64) string {
 // (on shutdown: a later value in the same interval is merged when read)
 func (r *Recorder) Flush(all bool) error {
 	r.mu.Lock()
-	now := r.now().Unix()
+	now := r.now()
 	writes := map[string][]Point{}
 	for res := range resolutions {
 		for key, p := range r.current[res] {
-			if all || now >= p.T+resolutions[res].period {
-				r.pending[res][key] = append(r.pending[res][key], *p)
+			if period := resolutions[res].period; all || now.Unix() >= p.T+period {
+				r.pending[res][key] = append(r.pending[res][key], p.until(unixSeconds(now), period))
 				delete(r.current[res], key)
 			}
 		}
@@ -298,42 +272,10 @@ func (r *Recorder) Query(key string, from, to int64, buckets int) []Point {
 		}
 	}
 	if p := r.current[res][key]; p != nil && p.T >= from && p.T < to {
-		points = append(points, *p)
+		points = append(points, p.until(unixSeconds(r.now()), resolutions[res].period))
 	}
 	r.mu.Unlock()
 	return combine(points, from, to, buckets)
-}
-
-// combine sorts points, merges those of the same interval and, if there are
-// more than buckets, those of the same bucket
-func combine(points []Point, from, to int64, buckets int) []Point {
-	slices.SortStableFunc(points, func(a, b Point) int { return cmp.Compare(a.T, b.T) })
-	merged := []Point{}
-	for _, p := range points {
-		if n := len(merged); n > 0 && merged[n-1].T == p.T {
-			merged[n-1].merge(p)
-			continue
-		}
-		merged = append(merged, p)
-	}
-	if buckets < 1 || len(merged) <= buckets {
-		return merged
-	}
-	width := (to - from + int64(buckets) - 1) / int64(buckets)
-	if width < 1 {
-		width = 1
-	}
-	out := []Point{}
-	for _, p := range merged {
-		start := from + (p.T-from)/width*width
-		if n := len(out); n > 0 && out[n-1].T == start {
-			out[n-1].merge(p)
-			continue
-		}
-		p.T = start
-		out = append(out, p)
-	}
-	return out
 }
 
 // Last returns the latest value recorded of a series since the start
@@ -372,26 +314,27 @@ type Sample struct {
 func (r *Recorder) Import(key string, samples []Sample) error {
 	writes := map[string][]Point{}
 	cutoff := r.now().Add(-MinuteRetention).Unix()
+	// Oldest first: how long a value lasted shows the next one
+	samples = slices.SortedStableFunc(slices.Values(samples), func(a, b Sample) int { return cmp.Compare(a.T, b.T) })
 	for res := range resolutions {
-		byStart := map[int64]*Point{}
+		period := resolutions[res].period
+		byStart := map[int64]*openPoint{}
 		var starts []int64
 		for _, s := range samples {
 			if res == minuteRes && s.T < cutoff {
 				continue
 			}
-			start := s.T - mod(s.T, resolutions[res].period)
-			p := byStart[start]
-			if p == nil {
-				p = &Point{T: start, Min: s.V, Max: s.V}
-				byStart[start] = p
-				starts = append(starts, start)
+			start := s.T - mod(s.T, period)
+			if p := byStart[start]; p != nil {
+				p.add(s.V, float64(s.T))
+				continue
 			}
-			p.add(s.V, 1)
+			byStart[start] = newOpenPoint(start, s.V, float64(s.T))
+			starts = append(starts, start)
 		}
-		slices.Sort(starts)
 		for _, start := range starts {
 			f := r.file(res, key, start)
-			writes[f] = append(writes[f], *byStart[start])
+			writes[f] = append(writes[f], byStart[start].until(unixSeconds(r.now()), period))
 		}
 	}
 	return r.write(writes)

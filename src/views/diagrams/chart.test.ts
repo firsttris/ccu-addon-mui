@@ -3,6 +3,7 @@ import {
   DAY,
   HOUR,
   aggregatePoints,
+  averageByTime,
   downsample,
   scaleUnit,
   barInterval,
@@ -102,7 +103,10 @@ describe('toBars', () => {
     expect(bars[0].t1).toBe(at(3, 0));
   });
   it('averages, minima and maxima per interval', () => {
-    expect(toBars(counter, at(2, 0), at(3, 0), 'day', 'avg').map((b) => b.v)).toEqual([107]);
+    expect(toBars(counter, at(2, 0), at(3, 0), 'day', 'avg').map((b) => b.v)).toEqual([
+      // 104 for twelve hours, 110 for the last four
+      (104 * 12 + 110 * 4) / 16,
+    ]);
     expect(toBars(counter, at(2, 0), at(3, 0), 'day', 'min').map((b) => b.v)).toEqual([102]);
     expect(toBars(counter, at(2, 0), at(3, 0), 'day', 'max').map((b) => b.v)).toEqual([110]);
   });
@@ -112,6 +116,22 @@ describe('toBars', () => {
     expect(barInterval(365 * DAY)).toBe('month');
     expect(new Date(intervalStart(at(15, 13), 'month')).getDate()).toBe(1);
     expect(new Date(intervalStart(at(8, 13), 'week')).getDay()).toBe(1);
+  });
+});
+
+describe('averageByTime', () => {
+  const p = (t: number, v: number): ChartPoint => [t, v, v, v];
+  it('counts each point until the next one', () => {
+    // 100 W for nine minutes, then three reports of 2000 W within one
+    const points = [p(0, 100), p(540, 2000), p(560, 2000), p(580, 2000)];
+    expect(averageByTime(points, 600)).toBeCloseTo((100 * 540 + 2000 * 60) / 600);
+  });
+  it('gives the last one the typical time without an end', () => {
+    expect(averageByTime([p(0, 1), p(10, 2), p(20, 6)])).toBeCloseTo(3);
+    expect(averageByTime([p(5, 7)])).toBe(7);
+  });
+  it('keeps a constant value exactly', () => {
+    expect(averageByTime([0, 7, 9, 31].map((t) => p(t, 21.7)))).toBe(21.7);
   });
 });
 

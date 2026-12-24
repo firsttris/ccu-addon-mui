@@ -1,4 +1,4 @@
-import { type Bar, type ChartPoint, isBinary, nearest, niceTicks, type RenderSeries } from './chart';
+import { type Bar, type ChartPoint, isBinary, nearest, niceTicks, type RenderSeries, typicalStep } from './chart';
 
 // Where the time chart draws what: scales, positions, paths and the
 // values under the pointer. Pure functions; TimeChart.tsx draws them.
@@ -15,16 +15,6 @@ export interface Scale {
   hi: number;
   side: 'left' | 'right' | null;
 }
-
-// The typical distance of points; a much longer one is a gap
-export const typicalStep = (points: ChartPoint[]) => {
-  if (points.length < 3) return Infinity;
-  const deltas = points
-    .slice(1)
-    .map((p, i) => p[0] - points[i][0])
-    .sort((a, b) => a - b);
-  return deltas[deltas.length >> 1];
-};
 
 export const isBinaryValues = (s: RenderSeries) => s.kind !== 'bar' && isBinary(s.points);
 

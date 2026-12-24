@@ -255,7 +255,8 @@ Anders als in der WebUI zeichnet das Add-on selbst auf und kann deshalb **jeden*
 Systemvariable darstellen, ohne microSD-Karte:
 
 - bis zu 12 Reihen pro Diagramm, als Linie, Fläche, Balken, Stufe oder Zustandsband (z. B. Fenster offen)
-- Durchschnitt, Minimum, Maximum oder Verbrauch je Zeitraum (für Zählerstände)
+- Durchschnitt, Minimum, Maximum oder Verbrauch je Zeitraum (für Zählerstände). Im Durchschnitt zählt jeder
+  Wert so lange, wie er galt: Viele Meldungen kurz hintereinander verschieben ihn nicht
 - zwei Achsen, eigene Farben und Einheiten
 - als Kachel in Räumen, Gewerken und Favoriten
 - ältere Werte übernimmt ein neues Diagramm aus dem Systemprotokoll der CCU

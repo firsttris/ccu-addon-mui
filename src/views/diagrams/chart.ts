@@ -210,6 +210,37 @@ const nextInterval = (t: number, interval: Interval) => {
   return d.getTime();
 };
 
+// The typical distance of points; a much longer one is a gap
+export const typicalStep = (points: ChartPoint[]) => {
+  if (points.length < 3) return Infinity;
+  const deltas = points
+    .slice(1)
+    .map((p, i) => p[0] - points[i][0])
+    .sort((a, b) => a - b);
+  return deltas[deltas.length >> 1];
+};
+
+// The average of points, each counting until the next one: an interval in
+// which nothing changed has no point. The last counts until end, without one
+// as long as is typical.
+export const averageByTime = (points: ChartPoint[], end?: number) => {
+  const typical = typicalStep(points);
+  const last = points.length - 1;
+  const lasted = (i: number) => {
+    if (i < last) return points[i + 1][0] - points[i][0];
+    if (end !== undefined) return end - points[last][0];
+    return Number.isFinite(typical) ? typical : last > 0 ? points[last][0] - points[last - 1][0] : 1;
+  };
+  let time = 0;
+  let avg = points[0][1];
+  points.forEach((p, i) => {
+    const more = Math.max(lasted(i), 0);
+    time += more;
+    if (time > 0) avg += (p[1] - avg) * (more / time);
+  });
+  return avg;
+};
+
 // Bars per calendar interval from from to to. For delta the points are
 // counter readings (their maximum is the reading at the end of an
 // interval): a bar is the increase since the interval before, points
@@ -245,7 +276,7 @@ export const toBars = (
       } else if (aggregate === 'max') {
         v = hi;
       } else {
-        v = group.reduce((sum, p) => sum + p[1], 0) / group.length;
+        v = averageByTime(group, t1);
       }
       bars.push({ t0, t1, v });
     }
@@ -277,12 +308,11 @@ export const seriesStats = (s: RenderSeries) => {
     };
   }
   if (s.points.length === 0) return null;
-  const n = s.points.length;
   return {
     current: s.last ?? s.points[s.points.length - 1][1],
     min: Math.min(...s.points.map((p) => p[2])),
     max: Math.max(...s.points.map((p) => p[3])),
-    avg: s.points.reduce((a, p) => a + p[1], 0) / n,
+    avg: averageByTime(s.points),
     sum: undefined as number | undefined,
   };
 };
@@ -297,7 +327,7 @@ export const downsample = (points: ChartPoint[], n: number): ChartPoint[] => {
     const group = points.slice(i, i + size);
     out.push([
       group[Math.floor(group.length / 2)][0],
-      group.reduce((sum, p) => sum + p[1], 0) / group.length,
+      averageByTime(group, points[i + size]?.[0]),
       Math.min(...group.map((p) => p[2])),
       Math.max(...group.map((p) => p[3])),
     ]);

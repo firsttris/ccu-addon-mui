@@ -10,17 +10,8 @@ import {
   PointerMarks,
   StateLanes,
 } from './TimeChartParts';
-import { type RenderSeries, timeTicks } from './chart';
-import {
-  geometryOf,
-  type LinePaths,
-  linePaths,
-  scaleKey,
-  scalesOf,
-  TOP,
-  tooltipRows,
-  typicalStep,
-} from './chartGeometry';
+import { type RenderSeries, timeTicks, typicalStep } from './chart';
+import { geometryOf, type LinePaths, linePaths, scaleKey, scalesOf, TOP, tooltipRows } from './chartGeometry';
 
 interface TimeChartProps {
   label: string;
