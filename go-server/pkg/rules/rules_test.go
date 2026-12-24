@@ -70,6 +70,103 @@ func TestRuleNotifiesAfterTheDurationOnce(t *testing.T) {
 	}
 }
 
+// Events were lost (the interface restarted): the values are read again
+func TestRereadAfterLostEvents(t *testing.T) {
+	values := fakeValues{
+		"003660C9930AB6:1": {"STATE": 0},
+		"000A9D89A7AF25:1": {"ACTUAL_TEMPERATURE": 16.5},
+	}
+	e, sent, _ := setup(t, window(0), values)
+	e.Evaluate()
+	values["003660C9930AB6:1"]["STATE"] = 1
+	delete(values, "000A9D89A7AF25:1") // can't be read: keeps its value
+	e.Evaluate()
+	if len(*sent) != 0 {
+		t.Fatal("notified without the event")
+	}
+	e.Reread()
+	if len(*sent) != 1 {
+		t.Fatalf("the window opened meanwhile was missed: %v", *sent)
+	}
+}
+
+// An event during the read is newer than what the read brings
+func TestRereadKeepsEventsMeanwhile(t *testing.T) {
+	e, sent, _ := setup(t, window(0), nil)
+	e.OnEvent("003660C9930AB6:1", "STATE", 0)
+	e.OnEvent("000A9D89A7AF25:1", "ACTUAL_TEMPERATURE", 16.5)
+	e.values = valuesFunc(func(address string) map[string]any {
+		if address != "003660C9930AB6:1" {
+			return nil
+		}
+		e.OnEvent(address, "STATE", 1)
+		return map[string]any{"STATE": 0}
+	})
+	e.Reread()
+	if e.current["003660C9930AB6:1.STATE"] != 1 || len(*sent) != 1 {
+		t.Errorf("the older value won, sent %v", *sent)
+	}
+}
+
+// The rules are evaluated while Reread reads (every 30 s, on every event):
+// new values of one channel next to outdated ones of another would notify
+// a state that never was
+func TestRereadTakesAllValuesAtOnce(t *testing.T) {
+	const windowAddress, heatingAddress = "003660C9930AB6:1", "000A9D89A7AF25:1"
+	rule := func(name string, open, heating float64) Rule {
+		return Rule{Name: name, Enabled: true, Message: name, Conditions: []Condition{
+			{InterfaceName: "HmIP-RF", Address: windowAddress, Datapoint: "STATE", Op: "eq", Value: open},
+			{InterfaceName: "HmIP-RF", Address: heatingAddress, Datapoint: "STATE", Op: "eq", Value: heating},
+		}}
+	}
+	// Whichever channel is read first, one rule would see the mixture
+	e, sent, _ := setup(t, rule("open and heating", 1, 1), nil)
+	if _, _, err := e.store.Save(rule("closed and off", 0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	e.OnEvent(heatingAddress, "STATE", 1)
+	e.OnEvent(windowAddress, "STATE", 0)
+	// Events lost: the heating was switched off, then the window opened
+	now := map[string]any{windowAddress: 1, heatingAddress: 0}
+	e.values = valuesFunc(func(address string) map[string]any {
+		e.Evaluate() // the tick
+		return map[string]any{"STATE": now[address]}
+	})
+	e.Reread()
+	if len(*sent) != 0 {
+		t.Errorf("notified a state that never was: %v", *sent)
+	}
+}
+
+// Values are kept for all channels. Those no rule needed while Reread read
+// are outdated as well: a rule made (or enabled) later reads them first
+func TestRuleMadeAfterLostEvents(t *testing.T) {
+	values := fakeValues{
+		"003660C9930AB6:1": {"STATE": 0},
+		"000A9D89A7AF25:1": {"ACTUAL_TEMPERATURE": 16.5},
+	}
+	rule := window(0)
+	rule.Enabled = false
+	e, sent, _ := setup(t, rule, values)
+	e.OnEvent("003660C9930AB6:1", "STATE", 1)
+	// Closed meanwhile, the event was lost
+	e.Reread()
+	rule = e.store.List()[0]
+	rule.Enabled = true
+	if _, _, err := e.store.Save(rule); err != nil {
+		t.Fatal(err)
+	}
+	e.Reset(rule.ID)
+	e.Evaluate()
+	if len(*sent) != 0 {
+		t.Errorf("notified the window closed long ago as open: %v", *sent)
+	}
+}
+
+type valuesFunc func(address string) map[string]any
+
+func (f valuesFunc) GetParamset(_, address, _ string) (map[string]any, error) { return f(address), nil }
+
 func TestRuleNeedsAllConditions(t *testing.T) {
 	e, sent, _ := setup(t, window(0), fakeValues{
 		"003660C9930AB6:1": {"STATE": 1},

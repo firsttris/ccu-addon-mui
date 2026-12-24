@@ -271,6 +271,14 @@ func (c *CCU) SetValue(iface, address, datapoint string, value any) error {
 	return nil
 }
 
+// ForgetCallbacks drops the registrations at an interface, as a restart of
+// its process (rfd, HMServer) does: events are lost until the next init.
+func (c *CCU) ForgetCallbacks(iface string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.callbacks, iface)
+}
+
 // Reset restores the fixture as it was loaded; the callbacks stay.
 func (c *CCU) Reset() {
 	c.mu.Lock()

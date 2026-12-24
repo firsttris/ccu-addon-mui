@@ -58,6 +58,7 @@ type Server struct {
 	httpServer   *http.Server
 	eventHandler EventHandler
 	deviceChange DeviceChangeHandler
+	eventsLost   func()
 	clients      map[string]*xmlrpc.Client
 	clientsMu    sync.Mutex
 
@@ -122,7 +123,7 @@ type member struct {
 }
 
 func NewServer(cfg *config.Config, eventHandler EventHandler) *Server {
-	return &Server{
+	s := &Server{
 		cfg:          cfg,
 		eventHandler: eventHandler,
 		clients:      make(map[string]*xmlrpc.Client),
@@ -135,12 +136,23 @@ func NewServer(cfg *config.Config, eventHandler EventHandler) *Server {
 		initialBackoff: defaultInitialBackoff,
 		maxBackoff:     defaultMaxBackoff,
 	}
+	if check := cfg.RegistrationCheck; check > 0 {
+		// The same proportions as the defaults
+		s.checkInterval, s.pingAfter, s.pongTimeout, s.reinitAfter = check, 12*check, 3*check, 72*check
+	}
+	return s
 }
 
 // SetDeviceChangeHandler registers a handler for updateDevice and
 // deleteDevices calls of the CCU.
 func (s *Server) SetDeviceChangeHandler(handler DeviceChangeHandler) {
 	s.deviceChange = handler
+}
+
+// SetEventsLostHandler registers a handler called after an interface was
+// registered again: what it reported meanwhile sent no event.
+func (s *Server) SetEventsLostHandler(handler func()) {
+	s.eventsLost = handler
 }
 
 func (s *Server) Start(ctx context.Context) error {
@@ -310,6 +322,9 @@ func (s *Server) startRegistration(ctx context.Context, interfaceName string, po
 func (s *Server) maintainRegistration(ctx context.Context, client *xmlrpc.Client, interfaceName string, port int) {
 	interfaceID := interfaceIDFor(interfaceName)
 	registered := false
+	// Whether an attempt went before: events may be lost until the next
+	// one succeeds. Not at a start, where nothing was read before.
+	attempted := false
 	backoff := s.initialBackoff
 	var pinged time.Time // when the unanswered ping was sent, zero if none
 
@@ -331,10 +346,15 @@ func (s *Server) maintainRegistration(ctx context.Context, client *xmlrpc.Client
 				registered = false
 				wait = backoff
 				backoff = min(backoff*2, s.maxBackoff)
+				attempted = true
 			} else {
 				registered = true
 				backoff = s.initialBackoff
 				s.markSeen(interfaceID)
+				if attempted && s.eventsLost != nil {
+					s.eventsLost()
+				}
+				attempted = true
 			}
 		case pinged.IsZero() && idle >= s.pingAfter:
 			// Taken before the call: the PONG may arrive before it returns

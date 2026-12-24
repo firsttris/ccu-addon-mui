@@ -3,6 +3,7 @@ package rules
 import (
 	"context"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,8 +24,13 @@ type Engine struct {
 	notify func(Rule)
 	now    func() time.Time
 
+	// One Reread at a time
+	rereadMu sync.Mutex
+
 	mu      sync.Mutex
 	current map[string]float64
+	// The values events brought while Reread reads, nil otherwise
+	reported map[string]bool
 	// Since when a rule's conditions hold, and whether it notified since
 	since map[string]time.Time
 	fired map[string]bool
@@ -116,6 +122,9 @@ func (e *Engine) OnEvent(address, datapoint string, value any) {
 	key := address + "." + datapoint
 	e.mu.Lock()
 	e.current[key] = n
+	if e.reported != nil {
+		e.reported[key] = true
+	}
 	e.mu.Unlock()
 	for _, r := range e.store.List() {
 		for _, c := range r.Conditions {
@@ -202,6 +211,60 @@ func (e *Engine) load(rules []Rule) {
 			logger.Error("Rules: reading the values of "+ch.address+" failed:", err)
 		}
 	}
+}
+
+// Reread reads the values of all rules' channels again, after events were
+// lost, and evaluates. A channel that can't be read keeps its values; one
+// reported meanwhile is newer than what was read. The values of all other
+// channels are dropped: a rule that needs them later reads them first.
+func (e *Engine) Reread() {
+	e.rereadMu.Lock()
+	defer e.rereadMu.Unlock()
+	type channel struct{ iface, address string }
+	channels := map[channel]bool{}
+	needed := map[string]bool{}
+	for _, r := range e.store.List() {
+		for _, c := range r.Conditions {
+			if r.Enabled {
+				channels[channel{c.InterfaceName, c.Address}] = true
+				needed[c.Address] = true
+			}
+		}
+	}
+	e.mu.Lock()
+	e.reported = map[string]bool{}
+	e.mu.Unlock()
+	// Taken over at once: an evaluation meanwhile must not see new values
+	// of one channel next to outdated ones of another
+	read := map[string]float64{}
+	for ch := range channels {
+		values, err := e.values.GetParamset(ch.iface, ch.address, "VALUES")
+		if err != nil {
+			logger.Error("Rules: reading the values of "+ch.address+" again failed:", err)
+			continue
+		}
+		for name, value := range values {
+			if n, ok := number(value); ok {
+				read[ch.address+"."+name] = n
+			}
+		}
+	}
+	e.mu.Lock()
+	for key := range e.current {
+		address, _, _ := strings.Cut(key, ".")
+		if !needed[address] && !e.reported[key] {
+			delete(e.current, key)
+			delete(e.loaded, address)
+		}
+	}
+	for key, n := range read {
+		if !e.reported[key] {
+			e.current[key] = n
+		}
+	}
+	e.reported = nil
+	e.mu.Unlock()
+	e.Evaluate()
 }
 
 // Evaluate checks every rule and notifies those whose time has come. A rule

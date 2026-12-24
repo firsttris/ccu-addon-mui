@@ -30,6 +30,9 @@ type Config struct {
 	// SysvarInterval: how often the system variables are read while an app
 	// shows them (they send no events)
 	SysvarInterval time.Duration
+	// RegistrationCheck: how often the callback registration is looked
+	// after; 0 for the default, the tests check more often
+	RegistrationCheck time.Duration
 
 	// AuthMode is "ccu" (log in with a CCU WebUI user) or "none".
 	AuthMode string

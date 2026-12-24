@@ -355,6 +355,17 @@ func (s *Server) BroadcastToClients(event *types.CCUEvent) {
 		sentCount, filteredCount, droppedCount, len(s.clients))
 }
 
+// BroadcastResync tells every app that events were lost: it reads its
+// values again. Carries no data, so it goes to all connections.
+func (s *Server) BroadcastResync() {
+	message, _ := json.Marshal(map[string]string{"type": "resync"})
+	s.clientsMu.RLock()
+	defer s.clientsMu.RUnlock()
+	for client := range s.clients {
+		s.send(client, message)
+	}
+}
+
 func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {

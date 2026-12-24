@@ -85,6 +85,7 @@ func startStack(t *testing.T, authMode string) (*fakeccu.CCU, *websocket.Conn) {
 		CallbackHost:       "127.0.0.1",
 		RegaPort:           ccu.RegaPort,
 		SysvarInterval:     50 * time.Millisecond,
+		RegistrationCheck:  50 * time.Millisecond,
 		AuthMode:           authMode,
 		WebUIURL:           fmt.Sprintf("http://127.0.0.1:%d", ccu.WebUIPort),
 		AuthKeyFile:        filepath.Join(t.TempDir(), "key"),

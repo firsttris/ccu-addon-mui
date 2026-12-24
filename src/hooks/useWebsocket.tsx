@@ -51,7 +51,8 @@ interface Response {
     | 'auth_response'
     | 'sysvars'
     | 'alarmMessages'
-    | 'serviceMessages';
+    | 'serviceMessages'
+    | 'resync';
   requestId?: string;
   error?: string;
   code?: string;
@@ -204,6 +205,11 @@ export const useWebsocket = () => {
       switch (response.type) {
         case 'auth_response':
           handleAuthResponse(response);
+          return;
+        // Events of the CCU were lost: what is shown may be outdated.
+        // Before the login everything is read afterwards anyway.
+        case 'resync':
+          if (readyRef.current) queryClient.invalidateQueries();
           return;
         // System variables changed (the server reads them for all apps)
         case 'sysvars':
