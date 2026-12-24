@@ -59,8 +59,9 @@ const Stat = ({
       style={{ animationDelay: `${index * 70}ms` }}
     >
       {picture}
-      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0.5">
-        <div className="shrink-0 text-[13px] text-muted-foreground">{label}</div>
+      {/* With large type the figure moves below the label instead of being cut off */}
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-x-3 max-sm:flex-wrap sm:flex-col sm:items-stretch sm:justify-start sm:gap-0.5">
+        <div className="shrink-0 text-[13px] text-muted-foreground max-sm:mr-auto">{label}</div>
         {children}
       </div>
     </div>
@@ -338,7 +339,15 @@ export const WindowsStat = ({ index, open }: { index: number; open: string[] }) 
         </PictureBox>
       }
     >
-      <Running key={value} text={value} className={cn('font-semibold sm:text-xl', effects.on && 'fx-rise-a')} />
+      {/* On phones long names run beside the label as long as 5rem are left there */}
+      <Running
+        key={value}
+        text={value}
+        className={cn(
+          'font-semibold max-sm:grow max-sm:basis-20 max-sm:text-right sm:text-xl',
+          effects.on && 'fx-rise-a',
+        )}
+      />
     </Stat>
   );
 };
