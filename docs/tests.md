@@ -162,7 +162,9 @@ Die 74 Tests decken praktisch jede Funktion von *Einrichten* ab, zum Beispiel:
 Die Tests gegen die Fake-Lite prüfen, was MUI aus occulites APIs macht. Ob das Paket auf einem echten
 openccu-lite überhaupt installiert und läuft, prüft erst dieser Test: Er bootet das x86_64-Image eines
 openccu-lite-Releases headless in QEMU, wie openccu-lites eigenes `scripts/lite-qemu-test.sh`, legt den
-ersten Administrator an, stellt HmIP-RF auf *Keins* (seit openccu-lite 2 startet hmipserver ohne
+ersten Administrator an, nimmt die Homematic Software License (HMSL) 2.0 von eQ-3 an (ohne sie zeigt die
+Oberfläche seit openccu-lite 3 nichts; der Eigentümer des Repositorys hat dem zugestimmt, bei einer neuen
+Fassung wird der Test rot, bis er sie gelesen und den Hash im Skript erneuert hat), stellt HmIP-RF auf *Keins* (seit openccu-lite 2 startet hmipserver ohne
 Funkmodul nur so, als `HMServer.jar` mit den virtuellen Geräten; `PUT /api/system/v1/radio/connections`)
 und installiert das Paket über occulites Add-on-API, wie dessen Seite *Zusatzsoftware* es hochlädt. Dann läuft `go-server/litevm` (Build-Tag `litevm`) in fünf Phasen gegen die
 VM, über lighttpd und occulites Sitzungs-Gate:
