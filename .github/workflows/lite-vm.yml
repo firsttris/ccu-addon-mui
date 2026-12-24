@@ -53,6 +53,8 @@ jobs:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      LITE_API: https://git.openccu-lite.de/api/v1/repos/openccu-lite/openccu-lite
 
     steps:
       - name: Checkout code
@@ -78,13 +80,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      # openccu-lite's releases are on its own Gitea
       - name: Which openccu-lite
         id: lite
         env:
-          GH_TOKEN: ${{ github.token }}
           WANTED: ${{ inputs.lite-release }}
         run: |
-          TAG=${WANTED:-$(gh release list -R hobbyquaker/openccu-lite --limit 1 --json tagName -q '.[0].tagName')}
+          TAG=${WANTED:-$(curl -fsSL --retry 5 --retry-all-errors "$LITE_API/releases?limit=1" | jq -r '.[0].tag_name // empty')}
           [ -n "$TAG" ] || { echo "no openccu-lite release found"; exit 1; }
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "openccu-lite $TAG"
@@ -102,12 +104,14 @@ jobs:
       - name: Download image
         if: steps.cache.outputs.cache-hit != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.lite.outputs.tag }}
         run: |
-          rm -rf lite-image && mkdir -p lite-image
-          gh release download "${{ steps.lite.outputs.tag }}" -R hobbyquaker/openccu-lite -D lite-image \
-            -p 'openccu-lite-x86_64-ova-*.zip' -p 'openccu-lite-x86_64-ova-*.zip.sha256'
-          cd lite-image && sha256sum -c ./*.zip.sha256
+          rm -rf lite-image && mkdir -p lite-image && cd lite-image
+          curl -fsSL --retry 5 --retry-all-errors "$LITE_API/releases/tags/$TAG" |
+            jq -r '.assets[].browser_download_url | select(test("/openccu-lite-x86_64-ova-[^/]*\\.zip(\\.sha256)?$"))' > ../lite-urls
+          [ "$(wc -l < ../lite-urls)" = 2 ] || { echo "openccu-lite $TAG has no x86_64 image"; exit 1; }
+          xargs -n 1 curl -fSL --retry 5 --retry-all-errors -O < ../lite-urls
+          sha256sum -c ./*.zip.sha256
 
       - name: Install dependencies
         run: bun install --frozen-lockfile

@@ -1,5 +1,5 @@
 // Package occulite talks to occulited, the system service of openccu-lite
-// (https://github.com/hobbyquaker/occulited): its metadata API for names,
+// (https://git.openccu-lite.de/openccu-lite/occulited): its metadata API for names,
 // rooms and functions, its auth API for the logged-in user, and its system
 // API for service messages, heating groups and device firmware.
 package occulite

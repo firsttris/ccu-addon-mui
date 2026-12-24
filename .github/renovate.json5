@@ -22,8 +22,9 @@
         "lite-release: v(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[a-z]+\\.\\d+)?)\\n",
         "festgelegte openccu-lite \\(zurzeit (?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[a-z]+\\.\\d+)?);",
       ],
-      depNameTemplate: "hobbyquaker/openccu-lite",
-      datasourceTemplate: "github-releases",
+      depNameTemplate: "openccu-lite/openccu-lite",
+      datasourceTemplate: "gitea-releases",
+      registryUrlTemplate: "https://git.openccu-lite.de",
       extractVersionTemplate: "^v(?<version>.+)$",
     },
     {
@@ -43,14 +44,14 @@
       rangeStrategy: "bump",
     },
     {
-      // openccu-lite has only pre-releases so far: betas and release candidates count (and 1.0.0
-      // once it is out), the nightly -dev.N builds do not match and are left out
-      matchPackageNames: ["hobbyquaker/openccu-lite"],
+      // openccu-lite's releases are on its own Gitea. Betas and release candidates count as well,
+      // the nightly -dev.N builds do not match and are left out
+      matchPackageNames: ["openccu-lite/openccu-lite"],
       versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<prerelease>(?:beta|rc)\\.\\d+))?$",
       ignoreUnstable: false,
       respectLatest: false,
       groupName: "openccu-lite",
-      sourceUrl: "https://github.com/hobbyquaker/openccu-lite",
+      sourceUrl: "https://git.openccu-lite.de/openccu-lite/openccu-lite",
       commitMessageTopic: "openccu-lite",
       prBodyNotes: [
         "This is the openccu-lite every release of MUI must pass in the `lite-vm` job; the checks of this PR do **not** boot it (`lite-vm.yml` runs on PRs only for the lite paths, and then against the newest release). Before merging: `gh workflow run lite-vm.yml --ref <this branch> -f lite-release=v<new>` and wait for it to be green (from beta.4 on, the heating group's event stopped coming back, #259). Read the release notes and occulited's `docs/` (meta-api, system-api, manifest-format, lite-rpc-methods.json) for changes MUI talks to; `docs/tests.md` names the version too.",

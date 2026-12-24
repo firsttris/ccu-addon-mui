@@ -180,6 +180,18 @@ describe('useWebsocket', () => {
     expect(queryClient.getQueryData(['alarmMessages'])).toEqual([{ id: 2 }]);
   });
 
+  it('reads everything again after the CCU lost events', () => {
+    const { queryClient, open, login } = setup();
+    queryClient.setQueryData(['channels', 1], []);
+    const outdated = () => queryClient.getQueryState(['channels', 1])?.isInvalidated;
+    open();
+    fromServer({ type: 'resync' });
+    expect(outdated()).toBe(false);
+    login();
+    fromServer({ type: 'resync' });
+    expect(outdated()).toBe(true);
+  });
+
   it('asks for the login when the token is refused', () => {
     const { hook, open } = setup();
     open();

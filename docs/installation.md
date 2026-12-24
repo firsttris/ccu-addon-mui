@@ -36,7 +36,7 @@ Zusatzsoftware* im Add-on selbst.
 
 ## openccu-lite
 
-[openccu-lite](https://github.com/hobbyquaker/openccu-lite) ist ein Fork von OpenCCU ohne ReGaHSS und ohne
+[openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite) ist ein Fork von OpenCCU ohne ReGaHSS und ohne
 die alte WebUI; die Systemverwaltung macht dort occulited. MUI ist dort die Oberfläche für die Geräte:
 anlernen, einstellen, direkt verknüpfen, Heizgruppen, Räume und Gewerke, und bedienen mit Kacheln.
 

@@ -117,6 +117,35 @@ SID=$(sed -n 's/.*"sid":"\([^"]*\)".*/\1/p' "$WORK/setup.json")
 AUTH="Authorization: Bearer $SID"
 step "setup"
 
+# --- eQ-3's licence -------------------------------------------------------------
+# Since 3.0 openccu-lite's shell shows nothing but the Homematic Software
+# License until an administrator accepts it, once per installation (occulited
+# docs/system-api.md: /hmsl). This repository's owner accepted version 2.0 for
+# this test; another version or text fails here, for them to read it first.
+HMSL_VERSION=2.0
+# Of OpenCCU-Base's licenses/HMSL2.txt without its BOM and the newline at the
+# end, as occulited cleans it (internal/system/hmsl.go)
+HMSL_SHA256=417cfec04dcad8ad45277a3603b433b065668008b7de7ce5dd7bb8137fff94bf
+accept_hmsl() {
+  local code version sha
+  code=$(curl -s -o "$OUT/hmsl.json" -w '%{http_code}' --max-time 10 -H "$AUTH" "$BASE/api/system/v1/hmsl?text=0")
+  case "$code" in
+    404 | 501) say "HMSL: this openccu-lite does not ask"; return 0 ;;
+    200) ;;
+    *) fail "HMSL: HTTP $code $(head -c 300 "$OUT/hmsl.json")" ;;
+  esac
+  version=$(jq -r .version "$OUT/hmsl.json")
+  sha=$(jq -r .text_sha256 "$OUT/hmsl.json")
+  [ "$version $sha" = "$HMSL_VERSION $HMSL_SHA256" ] ||
+    fail "the HMSL changed (version $version, text $sha): the repository's owner has to read and accept it anew"
+  code=$(curl -s -o "$WORK/hmsl-accept.json" -w '%{http_code}' --max-time 10 -X POST -H "$AUTH" \
+    -H 'Content-Type: application/json' -d "{\"version\":\"$version\",\"text_sha256\":\"$sha\"}" "$BASE/api/system/v1/hmsl/accept")
+  say "HMSL $version accepted: HTTP $code"
+  [ "$code" -lt 300 ] || fail "the HMSL was not accepted: $(head -c 300 "$WORK/hmsl-accept.json")"
+}
+accept_hmsl
+step "licence"
+
 # --- HmIP-RF to None: hmipserver with the virtual devices alone ----------------
 # Since openccu-lite 2 hmipserver runs HMServer.jar (VirtualDevices, which the
 # heating groups need) only with HmIP set to None; on Automatic without a radio

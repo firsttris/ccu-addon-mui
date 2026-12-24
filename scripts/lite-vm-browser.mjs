@@ -120,7 +120,7 @@ try {
   }
 
   // --- the whole window: the manifest's ui.fullscreen, switched on by the user -----------------
-  // openccu-lite 1.0.0-dev.45 and later (openccu-lite#11): the user's choice
+  // openccu-lite 1.0.0-dev.45 and later: the user's choice
   // is the addon's entry in /me/preferences, which a PUT replaces as a whole
   {
     const context = await session({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', locale: 'de-DE' });
@@ -202,8 +202,8 @@ try {
   if ((await frame.locator('a[href="/licenses"]').count()) !== 1)
     problems.push("no link to openccu-lite's licences in the help");
 
-  // The device pictures: openccu-lite serves them since 1.0.0-dev.45
-  // (hobbyquaker/openccu-lite#10). The device list shows one per device, the
+  // The device pictures: openccu-lite serves them since 1.0.0-dev.45.
+  // The device list shows one per device, the
   // device page a big one; a picture that loaded has a size
   const devdb = await pages.request.get(`${base}/config/devdescr/DEVDB.tcl`);
   if (devdb.status() === 404) {

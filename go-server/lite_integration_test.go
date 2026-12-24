@@ -721,13 +721,16 @@ func TestLiteResync(t *testing.T) {
 		}
 	}()
 	_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-	for {
+	// The apps are told to read their values again, too
+	told, reported := false, false
+	for !told || !reported {
 		var message map[string]any
 		if err := conn.ReadJSON(&message); err != nil {
-			t.Fatalf("no event after resync: %v", err)
+			t.Fatalf("told the apps %v, event %v after resync: %v", told, reported, err)
 		}
 		if event, ok := message["event"].(map[string]any); ok && event["channel"] == "LEQ0000001:1" && event["datapoint"] == "STATE" {
-			return
+			reported = true
 		}
+		told = told || message["type"] == "resync"
 	}
 }

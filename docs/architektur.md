@@ -99,7 +99,7 @@ Beim Beenden meldet er sich wieder ab.
 ## Zwei Plattformen
 
 Aus demselben Code entstehen zwei Server: `go build` für CCU3 und OpenCCU, `go build -tags lite` für
-[openccu-lite](https://github.com/hobbyquaker/openccu-lite), das keine ReGa und keine WebUI hat. Was sich
+[openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite), das keine ReGa und keine WebUI hat. Was sich
 unterscheidet, liegt hinter Schnittstellen: das Hausmodell (Räume, Gewerke, Kanäle, Namen, Favoriten,
 Servicemeldungen) hinter `home.Source` mit der ReGa (`pkg/rega`) bzw. occulites APIs (`pkg/occulite`), die
 Heizgruppen hinter `GroupService`, die Anmeldung hinter dem Gate von openccu-lite. Was nur eine CCU hat,
@@ -172,6 +172,10 @@ Ab dann schickt die CCU jede Wertänderung als `event` (meist gebündelt in `sys
   `PONG`-Event. Bleibt es 15 Sekunden aus, hat der Dienst die Anmeldung vergessen (z. B. nach einem Neustart),
   und der Server meldet sich neu an. Eine verlorene Anmeldung fällt so nach gut einer Minute auf.
   Schlägt die Anmeldung fehl, versucht er es mit wachsendem Abstand (5 s bis 5 min) weiter.
+- Was die Geräte bis zur neuen Anmeldung melden, kommt nicht als Event an. Danach liest der Server deshalb
+  die Werte der Regeln neu und schickt den Apps `resync`, die ihre Listen neu laden: einmal für alle Dienste,
+  die sich gerade neu anmelden, und höchstens alle 5 Minuten (`resync.go`). Auf openccu-lite passiert dasselbe,
+  wenn der Event-Stream abreißt.
 - Jedes Event geht an die Diagramm-Aufzeichnung und an alle Verbindungen, die den Kanal abonniert haben.
 - Die Reihenfolge bleibt erhalten, weil der Handler synchron arbeitet.
 

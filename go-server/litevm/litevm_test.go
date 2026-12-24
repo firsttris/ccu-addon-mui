@@ -498,8 +498,7 @@ func same(a, b any) bool {
 // through MUI (lite-rpc setValue with its own session, rpc:operate) and reads
 // it back (getParamset VALUES). Not as an event: hmipserver sends none for a
 // value set on a heating group without members; the group passes it on to
-// its members and only their answer brings events (hobbyquaker/openccu-lite
-// issue 12). Up to occulited 1.0.0-beta.1 a read of the channel values on
+// its members and only their answer brings events. Up to occulited 1.0.0-beta.1 a read of the channel values on
 // adding a device produced a state message that looked like the event; from
 // beta.4 on occulited does that only for HmIP-RF
 func values(t *testing.T, configure, operate *websocket.Conn, device string, channels []string) {
@@ -623,7 +622,7 @@ var showcaseRooms = []struct {
 func showcaseGroup(room string) string { return "Heizung " + room }
 
 // deviceImages: openccu-lite brings the WebUI's device pictures since
-// 1.0.0-dev.45 (hobbyquaker/openccu-lite#10), at the CCU's paths. The server
+// 1.0.0-dev.45, at the CCU's paths. The server
 // reads DEVDB.tcl from /www, the app loads the pictures from where the
 // server says, and they are there. An older image without the files is
 // logged, not failed.

@@ -67,7 +67,7 @@ func setupPlatform(ctx context.Context, cfg *config.Config, wsServer *websocket.
 	wsServer.SetGroupService(groups)
 	wsServer.SetGroupSessions(func(session string) websocket.GroupService { return groups.ForSession(session) })
 	// The device pictures (DEVDB.tcl, read from /www as on a CCU) are served
-	// by openccu-lite itself, since 1.0.0-dev.45 (hobbyquaker/openccu-lite#10)
+	// by openccu-lite itself, since 1.0.0-dev.45
 	wsServer.SetDeviceImageBase("/config/img/devices/")
 
 	// The gate in front of /addons/ adds the session to the WebSocket
@@ -99,15 +99,15 @@ func setupPlatform(ctx context.Context, cfg *config.Config, wsServer *websocket.
 		stop: following.Wait,
 		// lite-rpc's event stream instead of a callback server: it resumes
 		// after a break, and the state store gives the values up to then
-		events: func(ctx context.Context, handle func(*types.CCUEvent), deviceChanged func(iface, address string)) {
-			follow(ctx, client, homeModel, handle, deviceChanged)
+		events: func(ctx context.Context, handle func(*types.CCUEvent), deviceChanged func(iface, address string), eventsLost func()) {
+			follow(ctx, client, homeModel, handle, deviceChanged, eventsLost)
 		},
 	}, nil
 }
 
 // follow seeds the values from the state store and follows the event
 // stream from the position the store was read at; a resync reads it again
-func follow(ctx context.Context, client *occulite.Client, homeModel *occulite.Home, handle func(*types.CCUEvent), deviceChanged func(iface, address string)) {
+func follow(ctx context.Context, client *occulite.Client, homeModel *occulite.Home, handle func(*types.CCUEvent), deviceChanged func(iface, address string), eventsLost func()) {
 	seed := func() string {
 		for ctx.Err() == nil {
 			readCtx, cancel := context.WithTimeout(ctx, time.Minute)
@@ -165,6 +165,7 @@ func follow(ctx context.Context, client *occulite.Client, homeModel *occulite.Ho
 		stop()
 		if ctx.Err() == nil {
 			lastID = seed()
+			eventsLost()
 		}
 	}
 }
