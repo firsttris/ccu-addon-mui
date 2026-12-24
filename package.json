@@ -23,7 +23,7 @@
     "test": "bun --bun vitest run",
     "test:unit": "bun --bun vitest run",
     "test:unit:watch": "bun --bun vitest",
-    "typecheck": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy preferredLanguage baseLocale --emit-ts-declarations --silent && tsc --noEmit -p .",
+    "typecheck": "bun scripts/generate-routes.mjs && paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy preferredLanguage baseLocale --emit-ts-declarations --silent && tsc --noEmit -p .",
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",

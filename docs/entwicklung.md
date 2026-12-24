@@ -77,7 +77,7 @@ Vite leitet `/ws/mui` an die CCU weiter, deren Adresse steht in `vite.config.mts
 | `bun run generate:protocol` | `src/types/protocol.ts` aus `protocol/schema.json` erzeugen |
 | `bun run export:ccu` | eine echte CCU nur lesend auslesen und als Fixture speichern |
 | `bun run test` | Unit-Tests (Vitest) |
-| `bun run typecheck` | TypeScript prüfen |
+| `bun run typecheck` | TypeScript prüfen, auch in einem frischen Clone (erzeugt vorher Routen und Texte) |
 | `bun run lint` | Formatierung und Lint-Regeln prüfen ([Biome](https://biomejs.dev), Regeln in `biome.json`) |
 | `bun run lint:fix` | Formatieren und behebbare Lint-Befunde beheben |
 | `bun run test:go` | Go-Tests |
