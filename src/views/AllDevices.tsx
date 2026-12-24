@@ -23,6 +23,8 @@ export const AllDevices = () => {
     return searchChannels(channelsByType, search, (channel) => {
       const device = deviceInfo.get(deviceAddressOf(channel.address));
       return [
+        // Its tile may show a name of its own (useTileNames)
+        channel.displayName ?? '',
         channel.name,
         device?.name ?? '',
         device?.type ?? '',
