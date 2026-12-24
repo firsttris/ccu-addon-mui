@@ -28,9 +28,9 @@ WebUI's door_opener.fn").
 
 The same for the openccu-lite build: base it on the sources, not on memory.
 
-- https://github.com/hobbyquaker/openccu-lite: the system around it
+- https://git.openccu-lite.de/openccu-lite/openccu-lite: the system around it
   (`docs/porting-from-rega.md`, `docs/addons.md`, `docs/known-issues.md`)
-- https://github.com/hobbyquaker/occulited: the APIs MUI talks to, meta,
+- https://git.openccu-lite.de/openccu-lite/occulited: the APIs MUI talks to, meta,
   lite-rpc, system and auth (`docs/meta-api.md`, `docs/meta-format.md`,
   `docs/system-api.md`, `docs/manifest-format.md`, and as specifications
   `docs/openapi.json`, `docs/asyncapi.json`, `docs/lite-rpc-methods.json`)

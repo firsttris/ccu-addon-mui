@@ -300,7 +300,7 @@ const helpLinks = (lite: boolean): [string, string][] => [
   [m.HELP_ADDON_DOCS(), 'https://github.com/firsttris/ccu-addon-mui#readme'],
   [m.HELP_ADDON_LICENSE(), 'https://github.com/firsttris/ccu-addon-mui/blob/main/LICENSE'],
   lite
-    ? [m.HELP_OPENCCU_LITE_DOCS(), 'https://github.com/hobbyquaker/openccu-lite#readme']
+    ? [m.HELP_OPENCCU_LITE_DOCS(), 'https://git.openccu-lite.de/openccu-lite/openccu-lite#readme']
     : [m.HELP_OPENCCU_DOCS(), 'https://github.com/openccu/openccu/wiki'],
   [m.HELP_HOMEMATIC(), 'http://www.eq-3.de/service.html'],
   [m.HELP_HOMEMATIC_IP(), 'https://www.homematic-ip.com/service.html'],

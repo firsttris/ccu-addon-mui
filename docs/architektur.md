@@ -99,7 +99,7 @@ Beim Beenden meldet er sich wieder ab.
 ## Zwei Plattformen
 
 Aus demselben Code entstehen zwei Server: `go build` für CCU3 und OpenCCU, `go build -tags lite` für
-[openccu-lite](https://github.com/hobbyquaker/openccu-lite), das keine ReGa und keine WebUI hat. Was sich
+[openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite), das keine ReGa und keine WebUI hat. Was sich
 unterscheidet, liegt hinter Schnittstellen: das Hausmodell (Räume, Gewerke, Kanäle, Namen, Favoriten,
 Servicemeldungen) hinter `home.Source` mit der ReGa (`pkg/rega`) bzw. occulites APIs (`pkg/occulite`), die
 Heizgruppen hinter `GroupService`, die Anmeldung hinter dem Gate von openccu-lite. Was nur eine CCU hat,

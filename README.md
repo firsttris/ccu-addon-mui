@@ -44,7 +44,7 @@ Neue Oberfläche, gebaut fürs Handy. Neue Funktionen wie Push-Benachrichtigunge
 die CCU schon kann, bleibt. Alles in einer App, vom Lichtschalter bis zum Programm.
 
 **Für wen?** Alle mit einer CCU3 von eQ-3, mit OpenCCU (früher RaspberryMatic) auf Raspberry Pi, x86, Proxmox
-oder Docker, mit piVCCU oder mit [openccu-lite](https://github.com/hobbyquaker/openccu-lite); mit Homematic IP
+oder Docker, mit piVCCU oder mit [openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite); mit Homematic IP
 (HmIP), Homematic (BidCos-RF) und Homematic IP Wired.
 
 - **Alles an einem Ort**: Räume, Gewerke und Favoriten bedienen, und genauso Geräte anlernen, Einstellungen
@@ -159,7 +159,7 @@ zusätzlichen Server.
 Zentrale (die WebUI im Browser, etwa mit Claude in Chrome, oder SSH) und sag: „Installiere MUI auf meiner CCU, nach
 der [Installationsanleitung](https://firsttris.github.io/ccu-addon-mui/installation.html).“
 
-Auf **[openccu-lite](https://github.com/hobbyquaker/openccu-lite)** gibt es ein eigenes Paket
+Auf **[openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite)** gibt es ein eigenes Paket
 (`mui-<version>-aarch64-lite.tar.gz` für den Raspberry Pi, `mui-<version>-x86_64-lite.tar.gz` als VM). Dort
 erscheint MUI im Menü von openccu-lite, siehe [Installation auf openccu-lite](https://firsttris.github.io/ccu-addon-mui/installation.html#openccu-lite).
 
