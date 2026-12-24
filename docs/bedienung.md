@@ -57,7 +57,8 @@ Alle vier Ansichten sind gleich aufgebaut:
 4. **Diagramme**, die als Kachel an diesem Ort hängen.
 
 *Alle Geräte* zeigt jeden Kanal der CCU, auch ohne Raum oder Gewerk. Das ist nützlich, um Geräte zu
-finden, die noch nirgends zugeordnet sind.
+finden, die noch nirgends zugeordnet sind. Das Suchfeld oben filtert nach Name, Gerät, Typ, Raum und
+Adresse, auch mit mehreren Wörtern in beliebiger Reihenfolge.
 
 Die Räume und Gewerke, die die CCU beim ersten Start anlegt, heißen intern `roomGarden`, `funcLight` und so
 weiter. MUI zeigt sie wie die WebUI übersetzt an (*Garten*, *Licht*); selbst vergebene Namen bleiben, wie sie sind.

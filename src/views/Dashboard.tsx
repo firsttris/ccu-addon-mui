@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useContainerWidth } from 'react-grid-layout';
 import type { Channel } from '../types/types';
 import { sameItems } from '../hooks/channels';
+import { LazyTile } from '../components/LazyTile';
 import { AlarmBanner, AlarmsSheet } from '../components/Alarms';
 import { useEffects } from '../contexts/EffectsContext';
 import { useShowOverview } from '../hooks/useShowOverview';
@@ -39,6 +40,7 @@ import {
   groupIntoSections,
   sectionGrids,
   sectionMinPx,
+  sectionTilePx,
   sectionTitles,
 } from './dashboardSections';
 import { arrangedFlex, sectionColumns, sectionFlex } from './sectionFlowModel';
@@ -70,6 +72,9 @@ interface SectionProps {
   order?: number[];
   // While arranging: give a tile a name of its own
   onRename?: (tile: GridTile) => void;
+  // This many tiles are built at once, those after them when they come near
+  // the screen
+  eager: number;
 }
 
 const Section = ({
@@ -84,6 +89,7 @@ const Section = ({
   order,
   rowWidth,
   onRename,
+  eager,
 }: SectionProps) => {
   const free = group.key === FREE;
   // Types without a translation (shown by GenericControl) keep the CCU's name
@@ -184,16 +190,31 @@ const Section = ({
         />
       ) : (
         <div className={cn('grid gap-3', sectionGrids[group.section ?? 'generic'])}>
-          {tiles.map((tile) => (
+          {tiles.map((tile, index) => (
             // No box of its own: the grid sees the tile; data-focus lets the palette point at it
             <div key={tile.key} className="contents" data-focus={tileFocusAttr(tile.channelIds)}>
-              {tile.element}
+              <LazyTile eager={index < eager} height={sectionTilePx[group.section ?? 'generic']}>
+                {tile.element}
+              </LazyTile>
             </div>
           ))}
         </div>
       )}
     </section>
   );
+};
+
+// More than most rooms have: only long pages build their tiles bit by bit
+const EAGER_TILES = 40;
+
+// How many tiles each section builds at once, counted down the page
+const eagerTiles = (sections: SectionGroup[], all: boolean) => {
+  let left = all ? Number.POSITIVE_INFINITY : EAGER_TILES;
+  return sections.map((group) => {
+    const eager = left;
+    left = Math.max(0, left - group.types.reduce((sum, [, channels]) => sum + channels.length, 0));
+    return eager;
+  });
 };
 
 // The sections side by side as long as they fit (sectionFlex, arrangedFlex),
@@ -314,7 +335,9 @@ export const Dashboard = ({
   const [showOverview] = useShowOverview();
   const channels = useMemo(() => channelsByType.flatMap(([, list]) => list), [channelsByType]);
   const lightTradeIds = useLightTradeIds();
-  useFocusFromHash(channels.length > 0);
+  // Pointing at a tile builds all of them, so it lies where it will stay
+  const focusing = useFocusFromHash(channels.length > 0);
+  const eager = eagerTiles(sections, focusing);
   const lightsOn = channels.filter((c) => isLightOn(c, lightTradeIds)).length;
   const [alarmsOpen, setAlarmsOpen] = useState(false);
   const a = (alpha: number) => Math.min(1, alpha * effects.k).toFixed(3);
@@ -345,6 +368,7 @@ export const Dashboard = ({
             sections.map((group, index) => (
               <Section
                 key={group.key}
+                eager={eager[index]}
                 group={group}
                 grid={editing || !!layout?.sections[group.key]}
                 editing={editing}

@@ -467,6 +467,23 @@ test('lässt eine Taste nach dem Drücken nicht farbig stehen', async ({ page })
   }
 });
 
+test('sucht unter Alle Geräte', async ({ page }) => {
+  await page.goto('/devices');
+  const water = page.getByRole('group', { name: 'Bewässerung Beet' });
+  await expect(water).toBeVisible();
+  const tiles = page.locator('[data-slot="tile"]');
+  await expect(page.locator('[data-lazy-tile]')).toHaveCount(0);
+  const all = await tiles.count();
+  const search = page.getByRole('searchbox');
+  await search.fill('beet bewaesserung');
+  await expect(page.getByText(/^(Nichts gefunden\.|Nothing found\.)$/)).toBeVisible();
+  await search.fill('beet bewässerung');
+  await expect(water).toBeVisible();
+  await expect(tiles).toHaveCount(1);
+  await search.fill('');
+  await expect(tiles).toHaveCount(all);
+});
+
 test('bedient Bewässerung und Fensterantriebe', async ({ page }) => {
   await page.goto('/devices');
   const last = async () => (await sentSetDatapoints(page)).at(-1);
