@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, render as renderPlain, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderWithTheme } from '../test/render';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { ToastProvider } from '../contexts/ToastContext';
 import { CCU_CAPABILITIES } from '../hooks/capabilities';
 
@@ -85,5 +86,29 @@ describe('a long page', () => {
     expect(cards(render(<Dashboard channelsByType={[['UNKNOWN', channels(40)]]} />).container)).toBe(0);
     focus.pointing = true;
     expect(cards(render(<Dashboard channelsByType={[['UNKNOWN', channels(45)]]} />).container)).toBe(0);
+  });
+
+  it('keeps the tiles built once the address no longer points at one', () => {
+    observe();
+    focus.pointing = true;
+    const client = new QueryClient();
+    const groups = [['UNKNOWN', channels(45)]] as [string, never[]][];
+    const page = () => (
+      <ThemeProvider>
+        <QueryClientProvider client={client}>
+          <ToastProvider>
+            <Dashboard channelsByType={groups} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    );
+    const { container, rerender } = renderPlain(page());
+    const target = () => container.querySelector('[data-focus~="tile-45"]')?.firstElementChild;
+    const before = target();
+    // useFocusFromHash drops the hash as soon as it scrolls there
+    focus.pointing = false;
+    rerender(page());
+    expect(cards(container)).toBe(0);
+    expect(target()).toBe(before);
   });
 });

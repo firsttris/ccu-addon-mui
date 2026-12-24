@@ -193,11 +193,9 @@ const Section = ({
           {tiles.map((tile, index) => (
             // No box of its own: the grid sees the tile; data-focus lets the palette point at it
             <div key={tile.key} className="contents" data-focus={tileFocusAttr(tile.channelIds)}>
-              {index < eager ? (
-                tile.element
-              ) : (
-                <LazyTile height={sectionTilePx[group.section ?? 'generic']}>{tile.element}</LazyTile>
-              )}
+              <LazyTile eager={index < eager} height={sectionTilePx[group.section ?? 'generic']}>
+                {tile.element}
+              </LazyTile>
             </div>
           ))}
         </div>
