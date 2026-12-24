@@ -104,4 +104,56 @@ describe('ThermostatControl', () => {
     );
     expect(screen.queryByRole('button', { name: boost })).toBeNull();
   });
+
+  // ReGa has no value (null) or 0 for a thermostat that never reported
+  it.each([null, 0])('shows no temperature instead of 0.0 °C when the CCU has %s', (value) => {
+    setDataPoint.mockClear();
+    const { container } = renderWithTheme(
+      <ThermostatControl
+        channel={channel('HEATING_CLIMATECONTROL_TRANSCEIVER', 'HmIP-RF', {
+          SET_POINT_TEMPERATURE: value,
+          ACTUAL_TEMPERATURE: value,
+          SET_POINT_MODE: value,
+          BOOST_MODE: false,
+        })}
+      />,
+    );
+    expect(container.textContent).not.toMatch(/0[.,]0|NaN/);
+    expect(screen.getAllByText('–')).toHaveLength(2);
+    expect(screen.queryByText(/^(Aus|Off)$/)).toBeNull();
+    const warmer = screen.getByRole('button', { name: /(erhöhen|increase|warmer|wärmer)/i }) as HTMLButtonElement;
+    expect(warmer.disabled).toBe(true);
+    // The dial still sets one
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowUp' });
+    expect(container.textContent).toMatch(/5[.,]5/);
+  });
+
+  it('shows a room at 0 °C when the target is known', () => {
+    const { container } = renderWithTheme(
+      <ThermostatControl
+        channel={channel('HEATING_CLIMATECONTROL_TRANSCEIVER', 'HmIP-RF', {
+          SET_POINT_TEMPERATURE: 5,
+          ACTUAL_TEMPERATURE: 0,
+          SET_POINT_MODE: 1,
+          BOOST_MODE: false,
+        })}
+      />,
+    );
+    expect(container.textContent).toMatch(/0[.,]0°/);
+  });
+
+  it('takes a BidCos thermostat without values for one', () => {
+    renderWithTheme(
+      <ThermostatControl
+        channel={channel('CLIMATECONTROL_RT_TRANSCEIVER', 'BidCos-RF', {
+          SET_TEMPERATURE: null,
+          ACTUAL_TEMPERATURE: null,
+          BOOST_MODE: false,
+          COMFORT_MODE: false,
+          LOWERING_MODE: false,
+        })}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /(Komfort|Comfort)/ })).toBeTruthy();
+  });
 });

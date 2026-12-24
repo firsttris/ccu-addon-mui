@@ -4,7 +4,8 @@ import { DEFAULT_RANGE, STEP, type TemperatureRange } from '../constants';
 import type { Channel } from '../../../types/types';
 
 interface UseThermostatStateProps {
-  targetTemperature: number;
+  // undefined while the CCU has no value
+  targetTemperature: number | undefined;
   channel: Channel;
   // HmIP: SET_POINT_TEMPERATURE, BidCos: SET_TEMPERATURE
   datapoint?: string;
@@ -67,13 +68,16 @@ export const useThermostatState = ({
   // biome-ignore lint/correctness/useExhaustiveDependencies: on unmount only; flushCommit reads refs
   useEffect(() => flushCommit, []);
 
+  // From an unknown temperature there is no step
   const decreaseTemperature = () => {
+    if (localTarget === undefined) return;
     const newTemp = Math.max(range.min, localTarget - STEP);
     updateLocalTarget(newTemp);
     commitTemperatureChange(newTemp);
   };
 
   const increaseTemperature = () => {
+    if (localTarget === undefined) return;
     const newTemp = Math.min(range.max, localTarget + STEP);
     updateLocalTarget(newTemp);
     commitTemperatureChange(newTemp);

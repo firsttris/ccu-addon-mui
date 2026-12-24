@@ -8,9 +8,10 @@ import { ControlButtons } from './ThermostatControl/ControlButtons';
 import { ThermostatIconButtons } from './ThermostatControl/ThermostatIconButtons';
 import { DeviceImage, useDeviceImage, useDeviceImages } from '../components/DeviceImage';
 import { useThermostatState } from './ThermostatControl/hooks/useThermostatState';
-import { temperatureRange } from './ThermostatControl/constants';
+import { knownTarget, temperatureRange } from './ThermostatControl/constants';
 import { WeekProfileSheet } from './ThermostatControl/profile/WeekProfileSheet';
 import { useState } from 'react';
+import { measured } from './SensorControls';
 import { m } from '../paraglide/messages';
 import { cn } from '../lib/utils';
 import { deviceAddressOf } from '../lib/address';
@@ -34,9 +35,12 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
   // BidCos thermostats (HM-CC-RT-DN, HM-TC-IT-WM) name things differently:
   // SET_TEMPERATURE, CONTROL_MODE 0 auto, 1 manual, 3 boost, VALVE_STATE
   // in percent, and actions AUTO_MODE, MANU_MODE, BOOST_MODE.
-  const bidcos = typeof datapoints.SET_TEMPERATURE === 'number';
-  const targetTemperature = Number(bidcos ? datapoints.SET_TEMPERATURE : datapoints.SET_POINT_TEMPERATURE);
-  const currentTemperature = Number(datapoints.ACTUAL_TEMPERATURE);
+  const bidcos = 'SET_TEMPERATURE' in datapoints;
+  const targetTemperature = knownTarget(bidcos ? datapoints.SET_TEMPERATURE : datapoints.SET_POINT_TEMPERATURE);
+  const measuredTemperature = measured(datapoints, 'ACTUAL_TEMPERATURE');
+  // A thermostat that never reported has 0 for both
+  const currentTemperature =
+    targetTemperature === undefined && measuredTemperature === 0 ? undefined : measuredTemperature;
   const humidity = (
     typeof datapoints.ACTUAL_HUMIDITY === 'number' ? datapoints.ACTUAL_HUMIDITY : datapoints.HUMIDITY
   ) as number | undefined;
@@ -81,8 +85,11 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
     });
 
   // Heating: boost, the target above the room, or a radiator's valve open
-  const demand = boostMode || localTarget > currentTemperature || (valve ?? 0) > 0;
-  const color = boostMode ? BOOST_COLOR : localTarget < 5 ? OFF_COLOR : demand ? HEATING_COLOR : IDLE_COLOR;
+  const demand =
+    boostMode ||
+    (localTarget !== undefined && currentTemperature !== undefined && localTarget > currentTemperature) ||
+    (valve ?? 0) > 0;
+  const color = boostMode ? BOOST_COLOR : (localTarget ?? 0) < 5 ? OFF_COLOR : demand ? HEATING_COLOR : IDLE_COLOR;
   const currentColor = OFF_COLOR;
 
   const set = (datapoint: string, value: number | boolean) =>
@@ -105,7 +112,7 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
   const handleToggleMode = () => {
     if (!bidcos) set('CONTROL_MODE', manualMode ? 0 : 1);
     else if (manualMode) set('AUTO_MODE', true);
-    else set('MANU_MODE', localTarget);
+    else if (localTarget !== undefined) set('MANU_MODE', localTarget);
   };
 
   // BidCos can't end a boost directly: back to automatic
@@ -119,7 +126,7 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
       : holidayMode
         ? { text: m.HOLIDAY_MODE(), className: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' }
         : // Below 5 °C the thermostat is off (webui.js: no mode shown then)
-          targetTemperature < 5
+          targetTemperature !== undefined && targetTemperature < 5
           ? { text: m.OFF(), className: 'bg-muted text-muted-foreground' }
           : { text: manualMode ? m.MANUAL() : m.AUTO(), className: 'bg-muted text-muted-foreground' };
 
@@ -202,6 +209,7 @@ export const ThermostatControl: React.FC<ThermostatProps> = ({ channel }) => {
           onDecrease={decreaseTemperature}
           onIncrease={increaseTemperature}
           onSchedule={() => setScheduleOpen(true)}
+          disabled={localTarget === undefined}
         />
       </div>
       <WeekProfileSheet
