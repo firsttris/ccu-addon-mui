@@ -108,6 +108,36 @@ func TestRereadKeepsEventsMeanwhile(t *testing.T) {
 	}
 }
 
+// The rules are evaluated while Reread reads (every 30 s, on every event):
+// new values of one channel next to outdated ones of another would notify
+// a state that never was
+func TestRereadTakesAllValuesAtOnce(t *testing.T) {
+	const windowAddress, heatingAddress = "003660C9930AB6:1", "000A9D89A7AF25:1"
+	rule := func(name string, open, heating float64) Rule {
+		return Rule{Name: name, Enabled: true, Message: name, Conditions: []Condition{
+			{InterfaceName: "HmIP-RF", Address: windowAddress, Datapoint: "STATE", Op: "eq", Value: open},
+			{InterfaceName: "HmIP-RF", Address: heatingAddress, Datapoint: "STATE", Op: "eq", Value: heating},
+		}}
+	}
+	// Whichever channel is read first, one rule would see the mixture
+	e, sent, _ := setup(t, rule("open and heating", 1, 1), nil)
+	if _, _, err := e.store.Save(rule("closed and off", 0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	e.OnEvent(heatingAddress, "STATE", 1)
+	e.OnEvent(windowAddress, "STATE", 0)
+	// Events lost: the heating was switched off, then the window opened
+	now := map[string]any{windowAddress: 1, heatingAddress: 0}
+	e.values = valuesFunc(func(address string) map[string]any {
+		e.Evaluate() // the tick
+		return map[string]any{"STATE": now[address]}
+	})
+	e.Reread()
+	if len(*sent) != 0 {
+		t.Errorf("notified a state that never was: %v", *sent)
+	}
+}
+
 type valuesFunc func(address string) map[string]any
 
 func (f valuesFunc) GetParamset(_, address, _ string) (map[string]any, error) { return f(address), nil }

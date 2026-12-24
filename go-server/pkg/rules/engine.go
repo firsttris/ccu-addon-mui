@@ -230,22 +230,27 @@ func (e *Engine) Reread() {
 	e.mu.Lock()
 	e.reported = map[string]bool{}
 	e.mu.Unlock()
+	// Taken over at once: an evaluation meanwhile must not see new values
+	// of one channel next to outdated ones of another
+	read := map[string]float64{}
 	for ch := range channels {
 		values, err := e.values.GetParamset(ch.iface, ch.address, "VALUES")
 		if err != nil {
 			logger.Error("Rules: reading the values of "+ch.address+" again failed:", err)
 			continue
 		}
-		e.mu.Lock()
 		for name, value := range values {
-			key := ch.address + "." + name
-			if n, ok := number(value); ok && !e.reported[key] {
-				e.current[key] = n
+			if n, ok := number(value); ok {
+				read[ch.address+"."+name] = n
 			}
 		}
-		e.mu.Unlock()
 	}
 	e.mu.Lock()
+	for key, n := range read {
+		if !e.reported[key] {
+			e.current[key] = n
+		}
+	}
 	e.reported = nil
 	e.mu.Unlock()
 	e.Evaluate()
