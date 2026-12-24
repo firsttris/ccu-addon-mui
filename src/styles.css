@@ -35,6 +35,19 @@
   --color-tile: var(--tile);
 }
 
+/* Height of the bar at the bottom on phones (BottomNav), 0 without one:
+   whatever sticks to the bottom stays above it */
+:root {
+  --bottom-bar: 0px;
+  /* What the keyboard focuses is scrolled above it as well */
+  scroll-padding-bottom: var(--bottom-bar);
+}
+@media (width < 40rem) {
+  :root:has([data-bottom-bar]) {
+    --bottom-bar: 4rem;
+  }
+}
+
 :root {
   --radius: 0.75rem;
   --background: oklch(1 0 0);

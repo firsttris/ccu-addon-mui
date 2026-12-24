@@ -33,6 +33,7 @@ import { type EffectsLevel, useEffects } from '../contexts/EffectsContext';
 import { usePageArrangeValue, usePageTitleValue } from '../contexts/PageTitleContext';
 import { useWebSocketContext } from '../hooks/useWebsocket';
 import { useRooms, useServiceMessages, useTrades } from '../queries';
+import { BottomNav } from './BottomNav';
 import { CommandPalette } from './CommandPalette';
 import { isApplePlatform, isPaletteShortcut, paletteShortcutLabel } from './commandPaletteModel';
 import { ServiceMessagesSheet } from './ServiceMessages';
@@ -407,123 +408,128 @@ export const Header: React.FC = () => {
   }, [connected]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-transparent bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
-      {/* On phones everything is narrower, so the title has room beside the
+    <>
+      <header className="sticky top-0 z-40 border-b border-transparent bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
+        {/* On phones everything is narrower, so the title has room beside the
           admin lock, the alarms and the messages */}
-      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-1.5 px-4 sm:gap-3 sm:px-6">
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="max-sm:w-10"
-          onClick={() => setMenuOpen(true)}
-          aria-label={m.MENU()}
-        >
-          <MenuIcon className="size-5" />
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[17px] leading-tight font-semibold tracking-tight sm:text-2xl">{title}</span>
-          <Clock />
-        </div>
-        {arrange?.editing ? (
-          // While arranging, its buttons take the place of the others here:
-          // nothing on the page moves
-          <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" size="lg" onClick={arrange.cancel} aria-label={m.CANCEL()} title={m.CANCEL()}>
-              <XIcon className="sm:hidden" />
-              <span className="hidden sm:inline">{m.CANCEL()}</span>
-            </Button>
-            {arrange.reset && (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={arrange.reset}
-                disabled={arrange.busy}
-                aria-label={m.LAYOUT_RESET()}
-                title={m.LAYOUT_RESET()}
-              >
-                <RotateCcwIcon />
-                <span className="hidden sm:inline">{m.LAYOUT_RESET()}</span>
-              </Button>
-            )}
-            <Button size="lg" onClick={arrange.done} disabled={arrange.busy}>
-              <CheckIcon />
-              {m.LAYOUT_DONE()}
-            </Button>
+        <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-1.5 px-4 sm:gap-3 sm:px-6">
+          {/* On phones in the bar at the bottom */}
+          <Button
+            variant="outline"
+            size="icon-lg"
+            className="max-sm:hidden"
+            onClick={() => setMenuOpen(true)}
+            aria-label={m.MENU()}
+          >
+            <MenuIcon className="size-5" />
+          </Button>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-[17px] leading-tight font-semibold tracking-tight sm:text-2xl">{title}</span>
+            <Clock />
           </div>
-        ) : (
-          <>
-            {arrange && (
+          {arrange?.editing ? (
+            // While arranging, its buttons take the place of the others here:
+            // nothing on the page moves
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="ghost" size="lg" onClick={arrange.cancel} aria-label={m.CANCEL()} title={m.CANCEL()}>
+                <XIcon className="sm:hidden" />
+                <span className="hidden sm:inline">{m.CANCEL()}</span>
+              </Button>
+              {arrange.reset && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={arrange.reset}
+                  disabled={arrange.busy}
+                  aria-label={m.LAYOUT_RESET()}
+                  title={m.LAYOUT_RESET()}
+                >
+                  <RotateCcwIcon />
+                  <span className="hidden sm:inline">{m.LAYOUT_RESET()}</span>
+                </Button>
+              )}
+              <Button size="lg" onClick={arrange.done} disabled={arrange.busy}>
+                <CheckIcon />
+                {m.LAYOUT_DONE()}
+              </Button>
+            </div>
+          ) : (
+            <>
+              {arrange && (
+                <Button
+                  variant="outline"
+                  size="icon-lg"
+                  className="hidden sm:inline-flex"
+                  onClick={arrange.start}
+                  aria-label={m.LAYOUT_ARRANGE()}
+                  title={m.LAYOUT_ARRANGE()}
+                >
+                  <LayoutGridIcon className="size-5" />
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="icon-lg"
-                className="hidden sm:inline-flex"
-                onClick={arrange.start}
-                aria-label={m.LAYOUT_ARRANGE()}
-                title={m.LAYOUT_ARRANGE()}
+                className="max-sm:w-10"
+                onClick={() => setPaletteOpen(true)}
+                aria-label={m.PALETTE_OPEN()}
+                title={`${m.PALETTE_OPEN()} (${paletteShortcutLabel(mac)})`}
               >
-                <LayoutGridIcon className="size-5" />
+                <SearchIcon className="size-5" />
               </Button>
-            )}
-            <Button
-              variant="outline"
-              size="icon-lg"
-              className="max-sm:w-10"
-              onClick={() => setPaletteOpen(true)}
-              aria-label={m.PALETTE_OPEN()}
-              title={`${m.PALETTE_OPEN()} (${paletteShortcutLabel(mac)})`}
+              <AdminLockButton />
+              <AlarmButton onClick={() => setAlarmsOpen(true)} />
+            </>
+          )}
+          {problemCount > 0 && !arrange?.editing && (
+            <button
+              type="button"
+              onClick={() => setProblemsOpen(true)}
+              aria-label={`${m.NOTICES()}: ${problemCount}`}
+              className="press flex h-11 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-1.5 text-[15px] font-medium text-amber-700 sm:gap-2.5 sm:px-4 dark:text-amber-300"
+              style={
+                effects.on
+                  ? { boxShadow: `0 0 ${20 * effects.k}px -4px rgba(251,191,36,${Math.min(1, 0.4 * effects.k)})` }
+                  : undefined
+              }
             >
-              <SearchIcon className="size-5" />
-            </Button>
-            <AdminLockButton />
-            <AlarmButton onClick={() => setAlarmsOpen(true)} />
-          </>
-        )}
-        {problemCount > 0 && !arrange?.editing && (
-          <button
-            type="button"
-            onClick={() => setProblemsOpen(true)}
-            aria-label={`${m.NOTICES()}: ${problemCount}`}
-            className="press flex h-11 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-1.5 text-[15px] font-medium text-amber-700 sm:gap-2.5 sm:px-4 dark:text-amber-300"
-            style={
-              effects.on
-                ? { boxShadow: `0 0 ${20 * effects.k}px -4px rgba(251,191,36,${Math.min(1, 0.4 * effects.k)})` }
-                : undefined
-            }
-          >
-            <span className="relative hidden size-2 sm:block">
-              {effects.on && <span className="absolute inset-0 animate-ping rounded-full bg-amber-400" />}
-              <span className="absolute inset-0 rounded-full bg-amber-400" />
-            </span>
-            <TriangleAlertIcon className="size-4 sm:hidden" />
-            <span className="hidden sm:inline">
-              {problemCount === 1 ? m.PROBLEMS_ONE() : m.PROBLEMS_MANY({ count: problemCount })}
-            </span>
-            <span className="sm:hidden">{problemCount}</span>
-          </button>
-        )}
-        <span
-          role="img"
-          aria-label={connected ? m.CONNECTED() : m.CONNECTING()}
-          title={connected ? m.CONNECTION_OK() : m.CONNECTING()}
-          // On phones only when it matters
-          className={cn('size-2.5 shrink-0 rounded-full', connected ? 'bg-green-500 max-sm:sr-only' : 'bg-red-500')}
-          style={connected && effects.on ? { boxShadow: `0 0 ${8 * effects.k}px rgba(34,197,94,0.7)` } : undefined}
-        />
-      </div>
-      {showConnectionWarning && (
-        <div role="status" className="bg-red-600 px-4 py-1.5 text-center text-sm font-medium text-white">
-          {m.CONNECTION_LOST()}
+              <span className="relative hidden size-2 sm:block">
+                {effects.on && <span className="absolute inset-0 animate-ping rounded-full bg-amber-400" />}
+                <span className="absolute inset-0 rounded-full bg-amber-400" />
+              </span>
+              <TriangleAlertIcon className="size-4 sm:hidden" />
+              <span className="hidden sm:inline">
+                {problemCount === 1 ? m.PROBLEMS_ONE() : m.PROBLEMS_MANY({ count: problemCount })}
+              </span>
+              <span className="sm:hidden">{problemCount}</span>
+            </button>
+          )}
+          <span
+            role="img"
+            aria-label={connected ? m.CONNECTED() : m.CONNECTING()}
+            title={connected ? m.CONNECTION_OK() : m.CONNECTING()}
+            // On phones only when it matters
+            className={cn('size-2.5 shrink-0 rounded-full', connected ? 'bg-green-500 max-sm:sr-only' : 'bg-red-500')}
+            style={connected && effects.on ? { boxShadow: `0 0 ${8 * effects.k}px rgba(34,197,94,0.7)` } : undefined}
+          />
         </div>
-      )}
-      <NavMenu
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-        keepScreenOn={keepScreenOn}
-        setKeepScreenOn={setKeepScreenOn}
-      />
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-      <ServiceMessagesSheet open={problemsOpen} onOpenChange={setProblemsOpen} />
-      <AlarmsSheet open={alarmsOpen} onOpenChange={setAlarmsOpen} />
-    </header>
+        {showConnectionWarning && (
+          <div role="status" className="bg-red-600 px-4 py-1.5 text-center text-sm font-medium text-white">
+            {m.CONNECTION_LOST()}
+          </div>
+        )}
+        <NavMenu
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          keepScreenOn={keepScreenOn}
+          setKeepScreenOn={setKeepScreenOn}
+        />
+        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+        <ServiceMessagesSheet open={problemsOpen} onOpenChange={setProblemsOpen} />
+        <AlarmsSheet open={alarmsOpen} onOpenChange={setAlarmsOpen} />
+      </header>
+      {/* Beside the header: its backdrop blur would hold a fixed element */}
+      <BottomNav onMenu={() => setMenuOpen(true)} />
+    </>
   );
 };

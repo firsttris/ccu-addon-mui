@@ -1,30 +1,26 @@
 import { useEffect } from 'react';
-import { useParams } from '@tanstack/react-router';
+import { Navigate, useParams } from '@tanstack/react-router';
 import { useChannels, useRooms } from '../queries';
 import { usePageTitle } from '../contexts/PageTitleContext';
 import { Dashboard } from './Dashboard';
 import { NavTabs } from '../components/NavTabs';
 import { m } from '../paraglide/messages';
-import { rememberView } from '../lib/startPage';
-
-// The start page opens the room shown last
-export const LAST_ROOM_KEY = 'last-room';
+import { rememberRoom } from '../lib/startPage';
 
 export const Room = () => {
   const { roomId } = useParams({ from: '/room/$roomId' });
   const { data: rooms = [] } = useRooms();
   const { channelsByType, isLoading, error, refetch } = useChannels({ roomId });
-  usePageTitle(rooms.find((room) => String(room.id) === roomId)?.name ?? m.ROOMS());
+  const room = rooms.find((r) => String(r.id) === roomId);
+  usePageTitle(room?.name ?? m.ROOMS());
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(LAST_ROOM_KEY, roomId);
-    } catch {
-      // Private mode: start with the first room
-    }
-    rememberView({ kind: 'room', id: roomId });
-  }, [roomId]);
+  // The start page opens the room shown last
+  useEffect(() => rememberRoom(roomId), [roomId]);
 
+  // Deleted meanwhile, as remembered by the bar at the bottom or a bookmark
+  if (rooms.length > 0 && !room) {
+    return <Navigate to="/rooms" replace />;
+  }
   return (
     <Dashboard
       tabs={<NavTabs label={m.ROOMS()} items={rooms} activeId={roomId} to="/room/$roomId" />}
