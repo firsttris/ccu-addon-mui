@@ -15,6 +15,7 @@ import { useUniqueDeviceID } from './useUniqueDeviceID';
 import { useToast } from '../contexts/ToastContext';
 import { applyEvent } from './channels';
 import { RecentUpdates } from './recentUpdates';
+import { useHeartbeat } from './useHeartbeat';
 import type { Protocol, SelfUpdateProgressMessage } from '../types/protocol';
 import { type Capabilities, CCU_CAPABILITIES, type Platform } from './capabilities';
 import { m } from '../paraglide/messages';
@@ -43,7 +44,14 @@ export type RequestMessage = {
 // Any message from the server, loosely typed for dispatching: the fields
 // read here. Answers to requests are typed by ResponseOf.
 interface Response {
-  type?: 'selfUpdateProgress' | 'error' | 'auth_response' | 'sysvars' | 'alarmMessages' | 'serviceMessages';
+  type?:
+    | 'heartbeat'
+    | 'selfUpdateProgress'
+    | 'error'
+    | 'auth_response'
+    | 'sysvars'
+    | 'alarmMessages'
+    | 'serviceMessages';
   requestId?: string;
   error?: string;
   code?: string;
@@ -125,7 +133,11 @@ export const useWebsocket = () => {
   // at once, as a new url would
   const pathRef = useRef(0);
   const openedRef = useRef(false);
-  const url = useCallback(() => socketUrl(paths[pathRef.current]), []);
+  // Counts the connections given up as dead (useHeartbeat): a new url
+  // function makes the library drop the old one and connect at once
+  const [connection, setConnection] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: connection: see above
+  const url = useCallback(() => socketUrl(paths[pathRef.current]), [connection]);
   // Counts the auth messages to send again (SYSTEM_UNAVAILABLE)
   const [authAttempt, setAuthAttempt] = useState(0);
   const authRetryRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -159,6 +171,7 @@ export const useWebsocket = () => {
       }
 
       const response = JSON.parse(message.data) as Response;
+      seen(response.type === 'heartbeat');
 
       const pendingRequest = response.requestId ? pendingRequestsRef.current.get(response.requestId) : undefined;
       if (pendingRequest && response.requestId) {
@@ -224,12 +237,16 @@ export const useWebsocket = () => {
     }
   };
 
+  const nextPath = useCallback(() => {
+    if (!openedRef.current) pathRef.current = (pathRef.current + 1) % paths.length;
+  }, []);
+
   const { sendMessage, readyState, getWebSocket } = useWebSocket(url, {
     onOpen: () => {
       openedRef.current = true;
     },
     onClose: () => {
-      if (!openedRef.current) pathRef.current = (pathRef.current + 1) % paths.length;
+      nextPath();
     },
     shouldReconnect: () => true,
     reconnectInterval: 3000,
@@ -239,6 +256,14 @@ export const useWebsocket = () => {
     // which would re-render on every message.
     filter: () => false,
   });
+
+  const seen = useHeartbeat(
+    readyState === ReadyState.OPEN ? 'open' : readyState === ReadyState.CONNECTING ? 'connecting' : 'closed',
+    useCallback(() => {
+      nextPath();
+      setConnection((count) => count + 1);
+    }, [nextPath]),
+  );
 
   const sendSubscription = useCallback(() => {
     if (readyRef.current && subscriptionRef.current.length > 0) {

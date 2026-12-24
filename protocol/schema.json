@@ -2926,6 +2926,20 @@
       "additionalProperties": false,
       "description": "A value reported by the CCU for a subscribed channel"
     },
+    "HeartbeatMessage": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "heartbeat"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Sent unasked on connect and then every 5 seconds to every connection, also before the login: silence means the connection is dead"
+    },
     "SysvarsMessage": {
       "type": "object",
       "properties": {
@@ -3033,6 +3047,9 @@
         },
         {
           "$ref": "#/definitions/EventMessage"
+        },
+        {
+          "$ref": "#/definitions/HeartbeatMessage"
         },
         {
           "$ref": "#/definitions/SysvarsMessage"

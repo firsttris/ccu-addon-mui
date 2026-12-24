@@ -42,6 +42,11 @@ const (
 	// Send pings to peer with this period (must be less than pongWait)
 	pingPeriod = (pongWait * 9) / 10
 
+	// Send a heartbeat message with this period: a page can't see the
+	// WebSocket pings, so it would not notice a connection that died
+	// silently (heartbeatModel.ts takes 15 s of silence for dead)
+	heartbeatPeriod = 5 * time.Second
+
 	// Maximum size of a message from the client. The largest one is a
 	// subscribe with all channel addresses of a room or trade.
 	maxMessageSize = 128 << 10
@@ -89,6 +94,8 @@ func hostname(hostport string) string {
 }
 
 type Server struct {
+	// heartbeat is heartbeatPeriod, shorter in tests
+	heartbeat time.Duration
 	// Device firmware updates running, by "<interface> <address>"
 	firmwareUpdates sync.Map
 	cfg             *config.Config
@@ -194,6 +201,7 @@ func NewServer(cfg *config.Config, regaClient *rega.Client) *Server {
 		subscriptionMgr: subscriptions.NewManager(),
 		platform:        PlatformCCU,
 		capabilities:    CCUCapabilities,
+		heartbeat:       heartbeatPeriod,
 	}
 	s.SetRega(regaClient)
 	return s
@@ -418,12 +426,23 @@ func recovered(what string, f func()) {
 	f()
 }
 
+var heartbeatMessage = []byte(`{"type":"heartbeat"}`)
+
 func (s *Server) writePump(client *Client) {
 	ticker := time.NewTicker(pingPeriod)
+	// Sent here, not by the read pump: that one is busy during a backup
+	heartbeat := time.NewTicker(s.heartbeat)
 	defer func() {
 		ticker.Stop()
+		heartbeat.Stop()
 		client.conn.Close()
 	}()
+
+	// The first one at once: from then on the app knows it can expect them
+	client.conn.SetWriteDeadline(time.Now().Add(writeWait))
+	if err := client.conn.WriteMessage(websocket.TextMessage, heartbeatMessage); err != nil {
+		return
+	}
 
 	for {
 		select {
@@ -436,6 +455,13 @@ func (s *Server) writePump(client *Client) {
 			client.conn.SetWriteDeadline(time.Now().Add(writeWait))
 			if err := client.conn.WriteMessage(websocket.TextMessage, message); err != nil {
 				logger.Error("WebSocket write error:", err)
+				return
+			}
+
+		case <-heartbeat.C:
+			client.conn.SetWriteDeadline(time.Now().Add(writeWait))
+			if err := client.conn.WriteMessage(websocket.TextMessage, heartbeatMessage); err != nil {
+				logger.Debugf("Heartbeat failed for device %s: %v", client.DeviceID(), err)
 				return
 			}
 

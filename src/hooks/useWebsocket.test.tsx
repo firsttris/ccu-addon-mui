@@ -12,6 +12,8 @@ const socket = vi.hoisted(() => {
     sent: [] as Record<string, unknown>[],
     onMessage: undefined as ((event: MessageEvent) => void) | undefined,
     url: (() => '') as () => string,
+    // What the hook passed: a new one makes the library connect anew
+    source: undefined as unknown,
     onOpen: undefined as (() => void) | undefined,
     onClose: undefined as (() => void) | undefined,
     // Stable, as the library's: the hook's connect effect depends on it
@@ -28,6 +30,7 @@ vi.mock('react-use-websocket', async (importOriginal) => {
       options: { onMessage: (event: MessageEvent) => void; onOpen?: () => void; onClose?: () => void },
     ) => {
       socket.onMessage = options.onMessage;
+      socket.source = url;
       // The library asks a function for every (re)connect
       socket.url = typeof url === 'function' ? url : () => url;
       socket.onOpen = options.onOpen;
@@ -206,6 +209,39 @@ describe('useWebsocket', () => {
       expect(sentOf('auth')).toHaveLength(2);
       fromServer({ type: 'auth_response', success: true, level: 'admin' });
       expect(hook.result.current.state.authState).toBe('authenticated');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('connects anew when an open connection falls silent, but not without heartbeats', () => {
+    vi.useFakeTimers();
+    try {
+      const { open, login } = setup();
+      open();
+      login();
+      const first = socket.source;
+      // An older server sends no heartbeats: its silence means nothing
+      act(() => {
+        vi.advanceTimersByTime(60000);
+      });
+      expect(socket.source).toBe(first);
+
+      fromServer({ type: 'heartbeat' });
+      act(() => {
+        vi.advanceTimersByTime(14000);
+      });
+      expect(socket.source).toBe(first);
+      fromServer({ type: 'heartbeat' });
+      act(() => {
+        vi.advanceTimersByTime(14000);
+      });
+      expect(socket.source).toBe(first);
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      // A new url function: the library drops the connection and opens one
+      expect(socket.source).not.toBe(first);
     } finally {
       vi.useRealTimers();
     }

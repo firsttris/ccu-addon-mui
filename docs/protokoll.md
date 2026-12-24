@@ -12,7 +12,9 @@ entstehen die Typen der App, und die Go-Tests prüfen jede Nachricht des Servers
 - **Origin**: Schickt der Browser einen `Origin`, muss sein Hostname zum `Host` (oder `X-Forwarded-Host`)
   passen. Fremde Webseiten können sich also nicht verbinden. Ohne `Origin` (z. B. `websocat`) geht es.
 - **Größe**: höchstens 128 KiB je Nachricht. Die größte Nachricht ist ein `subscribe` mit allen Kanaladressen.
-- **Keepalive**: Ping alle 54 s, nach 60 s ohne Pong ist die Verbindung tot.
+- **Keepalive**: Ping alle 54 s, nach 60 s ohne Pong ist die Verbindung für den Server tot. Eine Webseite
+  sieht diese Pings nicht, deshalb schickt der Server zusätzlich beim Verbinden und dann alle 5 s `{"type": "heartbeat"}`, auch vor
+  der Anmeldung. Hört die App 15 s lang nichts, verbindet sie sich neu.
 - **Reihenfolge**: Der Server arbeitet die Nachrichten einer Verbindung nacheinander ab, nur lesende
   Anfragen laufen parallel (bis zu 4 je Verbindung), damit eine langsame Liste das Schalten nicht aufhält.
   Was lange dauert, läuft ganz nebenher, ohne einen dieser Plätze: Backup, Firmware-Downloads, Add-on-Update
