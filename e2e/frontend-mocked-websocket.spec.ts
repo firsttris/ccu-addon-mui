@@ -1687,6 +1687,31 @@ test('behält beim automatischen Anordnen die gegebenen Namen', async ({ page })
     .toBe(width);
 });
 
+test('teilt die Seite System in Bereiche', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/setup/system');
+  const tabs = page.getByRole('tablist', { name: /^(Bereiche des Systems|System sections)$/ });
+  const region = (name: RegExp) => page.getByRole('region', { name });
+  await expect(region(/^System$/)).toBeVisible();
+  await expect(region(/^Backup$/)).toHaveCount(0);
+
+  await tabs.getByRole('tab', { name: /^(Backup & Neustart|Backup & restart)$/ }).click();
+  await expect(page).toHaveURL(/\/setup\/system\?tab=backup$/);
+  await expect(region(/^Backup$/)).toBeVisible();
+  await expect(region(/^System$/)).toBeHidden();
+
+  // A link opens its tab, in view although the row is wider than the phone
+  await page.reload();
+  const chosen = tabs.getByRole('tab', { selected: true });
+  await expect(chosen).toHaveText(/^(Backup & Neustart|Backup & restart)$/);
+  await expect(chosen).toBeInViewport({ ratio: 1 });
+  await tabs.getByRole('tab', { name: /^(Überblick|Overview)$/ }).click();
+  await expect(page).toHaveURL(/\/setup\/system$/);
+  await expect(region(/^System$/)).toBeVisible();
+  // Nothing wider than the phone (narrower by the room kept for a scrollbar)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test('wechselt auf dem Handy mit der unteren Leiste die Ansicht', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/room/2');

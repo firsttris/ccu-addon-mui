@@ -7,6 +7,7 @@ import { DeviceImage } from '../../../components/DeviceImage';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { useHasWebUI, WebUILink } from '../../../components/WebUILink';
+import { Tabs } from '../../../components/Tabs';
 import { useToast } from '../../../contexts/ToastContext';
 import { errorText } from '../../../lib/errors';
 import { cn } from '../../../lib/utils';
@@ -143,29 +144,7 @@ export const DeviceHeader = ({
           </Button>
         )}
       </div>
-      <div
-        role="tablist"
-        aria-label={m.DEVICE_TABS()}
-        className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => onTab(t.id)}
-            className={cn(
-              'h-10 shrink-0 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors',
-              tab === t.id
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs label={m.DEVICE_TABS()} tabs={tabs} tab={tab} onTab={onTab} />
       {deleting && (
         <DeleteDeviceDialog interfaceName={interfaceName} address={address} onDone={() => setDeleting(false)} />
       )}

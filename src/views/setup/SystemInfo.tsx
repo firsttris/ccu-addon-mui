@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Tabs } from '../../components/Tabs';
+import { SYSTEM_TABS, type SystemTab } from './systemTabs';
 import { Panel } from './Panel';
 import { PanelSkeleton } from '../../components/ui/skeleton';
 import { Backup } from './Backup';
 import { Addons } from './Addons';
 import { Logging } from './Logging';
-import { SystemSettings } from './SystemSettings';
+import { Power, SystemSettings } from './SystemSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { Security } from './Security';
 import { Network } from './Network';
@@ -106,40 +109,99 @@ const FirmwareUpdate = ({ current }: { current: string }) => {
   );
 };
 
+const tabLabels: Record<SystemTab, () => string> = {
+  overview: m.SYS_TAB_OVERVIEW,
+  settings: m.SYS_TAB_SETTINGS,
+  network: m.SYS_TAB_NETWORK,
+  software: m.SYS_TAB_SOFTWARE,
+  backup: m.SYS_TAB_BACKUP,
+};
+
+const tabContents: Record<SystemTab, () => ReactNode> = {
+  overview: () => (
+    <>
+      <Versions />
+      <Help />
+    </>
+  ),
+  settings: () => (
+    <>
+      <SystemSettings />
+      <GeneralSettings />
+      <Logging />
+    </>
+  ),
+  network: () => (
+    <>
+      <Network />
+      <Security />
+      <Firewall />
+      <Certificate />
+    </>
+  ),
+  software: () => (
+    <>
+      <Addons />
+      <DeviceFirmware />
+    </>
+  ),
+  backup: () => (
+    <>
+      <Backup />
+      <Power />
+    </>
+  ),
+};
+
+const CcuSystem = () => {
+  const { tab = 'overview' } = useSearch({ from: '/setup/system' });
+  const navigate = useNavigate();
+  // A tab opened once stays, hidden: what was typed there isn't lost
+  const [opened, setOpened] = useState<readonly SystemTab[]>([tab]);
+  if (!opened.includes(tab)) setOpened([...opened, tab]);
+  return (
+    <>
+      <Tabs
+        label={m.SYS_TABS()}
+        tabs={SYSTEM_TABS.map((id) => ({ id, label: tabLabels[id]() }))}
+        tab={tab}
+        onTab={(id) => navigate({ to: '/setup/system', search: id === 'overview' ? {} : { tab: id }, replace: true })}
+      />
+      {SYSTEM_TABS.filter((id) => id === tab || opened.includes(id)).map((id) => (
+        <div
+          key={id}
+          role="tabpanel"
+          aria-label={tabLabels[id]()}
+          hidden={id !== tab}
+          className={cn('flex-col gap-5', id === tab && 'flex')}
+        >
+          {tabContents[id]()}
+        </div>
+      ))}
+    </>
+  );
+};
+
 export const SystemInfo = () => {
-  // On openccu-lite its own interface has the system settings
-  const { capabilities } = useWebSocketContext();
+  usePageTitle(m.SYSTEM());
+  const { capabilities, userLevel } = useWebSocketContext();
+  // The other tabs are the administrators' alone; until the level is known
+  // they show placeholders
+  if (capabilities.system && (userLevel === 'admin' || userLevel === '')) return <CcuSystem />;
+  // On openccu-lite too: its own interface has the system settings, and fetches
+  // and deploys device firmware (its Updates page)
   return (
     <>
       <Versions />
       {!capabilities.system && <LiteSystemLinks />}
       <Help />
-      {capabilities.system && <SystemSettings />}
       <GeneralSettings />
-      {capabilities.system && (
-        <>
-          <Network />
-          <Security />
-          <Firewall />
-          <Certificate />
-          <Addons />
-        </>
-      )}
-      {/* openccu-lite fetches and deploys device firmware on its Updates page */}
-      {capabilities.system && (
-        <>
-          <DeviceFirmware />
-          <Logging />
-          <Backup />
-        </>
-      )}
     </>
   );
 };
 
 // Versions and the radio modules with their duty cycle
 const Versions = () => {
-  usePageTitle(m.SYSTEM());
   const { data, isError } = useSystemInfo();
   const { elevated, capabilities } = useWebSocketContext();
   const [uploading, setUploading] = useState(false);
@@ -157,7 +219,7 @@ const Versions = () => {
   return (
     <Panel aria-label={m.SYSTEM()}>
       <h2>{m.SYSTEM()}</h2>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{m.ADDON_VERSION()}</dt>
         <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {data.addonVersion || import.meta.env.VITE_APP_VERSION || '–'}
@@ -271,7 +333,7 @@ const SystemState = ({ state }: { state: State }) => {
   return (
     <>
       <h2 className="mt-3">{m.SYS_CCU()}</h2>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>

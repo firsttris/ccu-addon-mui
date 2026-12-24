@@ -200,7 +200,10 @@ welches Funkmodul die Zentrale mit welchem BidCos-Gerät spricht, mit *Roaming*.
 
 ## System
 
-*System* sammelt die Systemsteuerung der WebUI auf einer Seite:
+*System* sammelt die Systemsteuerung der WebUI auf einer Seite mit fünf Reitern: *Überblick* (Versionen, Hilfe),
+*Einstellungen* (Standort und Uhrzeit, Allgemeines, Protokollierung), *Netzwerk & Sicherheit* (dazu Firewall und
+Zertifikat), *Zusatzsoftware & Firmware* und *Backup & Neustart*. Jeder Reiter hat seine eigene Adresse
+(`/setup/system?tab=backup`).
 
 <img src="screenshot-system.png" alt="Systemseite: Versionen, Funkmodule mit Duty Cycle, Standort und Uhrzeit" width="900">
 

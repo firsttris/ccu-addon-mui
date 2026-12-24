@@ -45,15 +45,14 @@ export const parseCoordinate = (text: string, limit: number) => {
 };
 
 // Location (for sunrise and sunset in programs) and clock, as the WebUI's
-// "Zeit-/Positionseinstellungen" (cp_time.cgi), and restarting or shutting
-// down the CCU, as its "CCU-Wartung" (cp_maintenance.cgi).
+// "Zeit-/Positionseinstellungen" (cp_time.cgi).
 export const SystemSettings = () => {
   const { userLevel } = useWebSocketContext();
   if (userLevel === '') {
     // Not logged in yet: the cards come once the level is known
     return (
       <>
-        {[m.SYS_LOCATION(), m.SYS_MAINTENANCE()].map((title) => (
+        {[m.SYS_LOCATION(), m.SYS_CLOCK()].map((title) => (
           <Panel key={title} aria-label={title} aria-busy>
             <h2>{title}</h2>
             <PanelSkeleton lines={2} />
@@ -69,7 +68,6 @@ export const SystemSettings = () => {
     <>
       <Location />
       <Clock />
-      <Power />
       <RegaVersion />
     </>
   );
@@ -351,6 +349,8 @@ const labels: Record<Action, { title: () => string; confirm: () => string; done:
   safemode: { title: m.SYS_SAFE_MODE, confirm: m.SYS_SAFE_MODE_CONFIRM, done: m.SYS_SAFE_MODE_STARTING },
 };
 
+// Restarting or shutting down the CCU, as the WebUI's "CCU-Wartung"
+// (cp_maintenance.cgi)
 export const Power = () => {
   const { request } = useWebSocketActions();
   const { elevated } = useWebSocketContext();
