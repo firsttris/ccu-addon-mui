@@ -189,23 +189,28 @@ func (n *Notifier) Poll() {
 	n.mu.Unlock()
 
 	for _, entry := range n.store.All() {
-		if entry.Alarms {
-			for _, a := range newAlarms {
-				n.deliver(entry, alarmNotification(entry.Language, a))
-			}
+		for _, a := range newAlarms {
+			n.deliver(entry, wantsAlarms, alarmNotification(entry.Language, a))
 		}
-		if entry.Service {
-			for _, m := range newService {
-				n.deliver(entry, serviceNotification(entry.Language, m))
-			}
+		for _, m := range newService {
+			n.deliver(entry, wantsService, serviceNotification(entry.Language, m))
 		}
 	}
 }
 
-func (n *Notifier) deliver(entry Entry, notification Notification) {
+// What a device can be notified about
+func wantsAlarms(e Entry) bool  { return e.Alarms }
+func wantsService(e Entry) bool { return e.Service }
+func wantsRules(e Entry) bool   { return e.Rules }
+
+// deliver sends a notification to a device if it wants this kind.
+func (n *Notifier) deliver(entry Entry, wants func(Entry) bool, notification Notification) {
+	if !wants(entry) {
+		return
+	}
 	now := n.now()
 	notification.Time = now.UnixMilli()
-	o := outgoing{endpoint: entry.Subscription.Endpoint, notification: notification, created: now}
+	o := outgoing{endpoint: entry.Subscription.Endpoint, wants: wants, notification: notification, created: now}
 	n.outbox.supersede(o)
 	n.attempt(entry, o)
 }
@@ -243,8 +248,8 @@ func (n *Notifier) Retry() {
 	unreachable := map[string]bool{}
 	for _, o := range n.outbox.take(n.now()) {
 		entry, ok := n.store.Get(o.endpoint)
-		if !ok {
-			// Unsubscribed meanwhile
+		if !ok || !o.wants(entry) {
+			// Unsubscribed or switched off meanwhile
 			continue
 		}
 		// A newer one was sent while this round ran
@@ -265,9 +270,7 @@ func (n *Notifier) Retry() {
 func (n *Notifier) NotifyRule(id, name, message string) {
 	notification := Notification{Title: name, Body: message, Tag: "rule-" + id, URL: "./"}
 	for _, entry := range n.store.All() {
-		if entry.Rules {
-			n.deliver(entry, notification)
-		}
+		n.deliver(entry, wantsRules, notification)
 	}
 }
 

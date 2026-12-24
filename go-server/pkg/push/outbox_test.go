@@ -201,3 +201,19 @@ func TestAnOlderOneInFlightDoesNotFollowANewerOne(t *testing.T) {
 		t.Fatalf("expected only the newer one, got %+v", service.got)
 	}
 }
+
+// Still subscribed, but no longer to rules
+func TestDoesNotRetryWhatTheDeviceSwitchedOff(t *testing.T) {
+	n, service, now, endpoint := newOutboxTest(t)
+	service.status = http.StatusServiceUnavailable
+	n.NotifyRule("1", "Fenster", "offen")
+	entry, _ := n.store.Get(endpoint)
+	entry.Rules, entry.Alarms = false, true
+	_ = n.store.Put(entry)
+	service.status = http.StatusCreated
+	*now = now.Add(retryFirst)
+	n.Retry()
+	if len(service.got) != 0 {
+		t.Fatalf("sent although switched off: %+v", service.got)
+	}
+}

@@ -19,7 +19,9 @@ const (
 )
 
 type outgoing struct {
-	endpoint     string
+	endpoint string
+	// Whether a device wants this kind: it may be switched off meanwhile
+	wants        func(Entry) bool
 	notification Notification
 	created      time.Time
 	attempts     int
