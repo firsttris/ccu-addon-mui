@@ -16,6 +16,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -170,8 +171,12 @@ func (v *VAPID) header(endpoint string, now time.Time) (string, error) {
 // ErrGone means the subscription is no longer valid and can be dropped.
 var ErrGone = fmt.Errorf("subscription gone")
 
+// ErrTemporary means the push service could not be reached or is busy:
+// worth trying again.
+var ErrTemporary = errors.New("push service not available")
+
 // Send delivers one notification. A 404 or 410 from the push service
-// returns ErrGone.
+// returns ErrGone, no connection, a 5xx, 408 or 429 ErrTemporary.
 func (v *VAPID) Send(client *http.Client, sub Subscription, payload []byte) error {
 	serverKey, err := ecdh.P256().GenerateKey(rand.Reader)
 	if err != nil {
@@ -200,13 +205,15 @@ func (v *VAPID) Send(client *http.Client, sub Subscription, payload []byte) erro
 	req.Header.Set("Urgency", "high")
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrTemporary, err)
 	}
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, resp.Body)
 	switch {
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
 		return ErrGone
+	case resp.StatusCode >= 500 || resp.StatusCode == http.StatusRequestTimeout || resp.StatusCode == http.StatusTooManyRequests:
+		return fmt.Errorf("%w: it answered %s", ErrTemporary, resp.Status)
 	case resp.StatusCode >= 300:
 		return fmt.Errorf("push service answered %s", resp.Status)
 	}

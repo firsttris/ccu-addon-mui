@@ -151,7 +151,9 @@ einem Drittanbieter ist nicht nötig. Voraussetzungen:
 - Unter iOS muss die App auf dem Home-Bildschirm installiert sein.
 
 *Test senden* prüft die ganze Kette. Die CCU prüft alle 30 Sekunden auf neue Alarme und
-Servicemeldungen.
+Servicemeldungen. Kommt eine Nachricht nicht durch, weil das Internet ausfällt oder der Push-Dienst gestört
+ist, versucht sie es bis zu 24 Stunden lang erneut (erst nach 30 Sekunden, dann in wachsendem Abstand bis
+15 Minuten). Ein Neustart des Add-ons vergisst, was noch wartet.
 
 ## Optionen (`mui.conf`)
 
