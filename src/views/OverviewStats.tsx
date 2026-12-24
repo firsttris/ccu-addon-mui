@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { usePauseOffscreen } from '../hooks/useOnScreen';
 import LightbulbIcon from '~icons/lucide/lightbulb';
 import { useEffects } from '../contexts/EffectsContext';
 import { m } from '../paraglide/messages';
@@ -49,8 +50,11 @@ const Stat = ({
   children: ReactNode;
 }) => {
   const effects = useEffects();
+  const ref = useRef<HTMLDivElement>(null);
+  usePauseOffscreen(ref);
   return (
     <div
+      ref={ref}
       className={cn(
         'tile-edge relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border bg-card p-4',
         effects.on && 'fx-stat-in',

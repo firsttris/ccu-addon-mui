@@ -484,6 +484,43 @@ test('sucht unter Alle Geräte', async ({ page }) => {
   await expect(tiles).toHaveCount(all);
 });
 
+test('hält Effekte an, die niemand sieht', async ({ page }) => {
+  await page.goto('/devices');
+  await expect(page.getByRole('group', { name: 'Bewässerung Beet' })).toBeVisible();
+  // Endless effects of the app that run or are paused, well off the screen or on it
+  const effects = () =>
+    page.evaluate(() => {
+      const found = { seen: 0, seenPaused: 0, hidden: 0, hiddenRunning: 0 };
+      for (const animation of document.getAnimations()) {
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        if (!target || animation.effect?.getTiming().iterations !== Infinity) continue;
+        const tile = target.closest('[data-slot="tile"]');
+        if (!tile) continue;
+        const { top, bottom } = tile.getBoundingClientRect();
+        if (bottom > 0 && top < innerHeight) {
+          found.seen++;
+          if (animation.playState !== 'running') found.seenPaused++;
+        } else if (bottom < -150 || top > innerHeight + 150) {
+          found.hidden++;
+          if (animation.playState === 'running') found.hiddenRunning++;
+        }
+      }
+      return found;
+    });
+  await expect.poll(effects).toMatchObject({ seenPaused: 0, hiddenRunning: 0 });
+  const top = await effects();
+  expect(top.hidden).toBeGreaterThan(0);
+  // Further down the ones there run, and those above stop
+  await page.evaluate(() => {
+    const tile = [...document.querySelectorAll('[data-slot="tile"][data-offscreen]')].find((el) =>
+      el.getAnimations({ subtree: true }).some((a) => a.playState === 'paused'),
+    );
+    tile?.scrollIntoView({ block: 'center' });
+  });
+  await expect.poll(async () => (await effects()).seen).toBeGreaterThan(0);
+  await expect.poll(effects).toMatchObject({ seenPaused: 0, hiddenRunning: 0 });
+});
+
 test('bedient Bewässerung und Fensterantriebe', async ({ page }) => {
   await page.goto('/devices');
   const last = async () => (await sentSetDatapoints(page)).at(-1);

@@ -283,6 +283,11 @@ Handy, während die Seite entsteht (vorher stand sie dabei ein bis drei Sekunden
 finden die Suche des Browsers und Screenreader jede Kachel. Zeigt die Adresse auf eine Kachel (`#tile-12`),
 entstehen alle sofort, damit die Seite dorthin scrollen kann.
 
+Endlose Effekte (`fx-*` in `styles.css`) stehen still, solange ihre Kachel nicht im Bild ist
+(`useOnScreen.ts`): Läuft auch nur einer, zeichnet der Browser 60-mal in der Sekunde. Ein neuer endloser
+Effekt braucht deshalb `animation-play-state: var(--fx-play, running)`, eine Animation per Skript
+`useOnScreen`.
+
 Die Verknüpfungsvorlagen stammen direkt aus den Easymodes der WebUI: `scripts/import-link-profiles.mjs`
 liest `www/config/easymodes/*` aus OpenCCU-Base und schreibt `linkProfiles.json`. Die App lädt die Datei
 erst, wenn jemand eine Verknüpfung öffnet.
