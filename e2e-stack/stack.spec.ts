@@ -1684,7 +1684,7 @@ test('stellt die Sprache des Benutzers um, wie User.setLanguage', async ({ page 
   await page.getByRole('button', { name: 'Menü' }).click();
   const german = page.getByRole('radiogroup', { name: 'Sprache' });
   await expect(german.getByRole('radio', { name: 'Automatisch' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('Gilt für Ihren CCU-Benutzer')).toBeVisible();
+  await expect(page.getByText('Gilt für deinen CCU-Benutzer')).toBeVisible();
   // The app reloads in English
   await german.getByRole('radio', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Menu' }).click();
