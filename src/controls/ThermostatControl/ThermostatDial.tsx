@@ -102,7 +102,7 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
       </defs>
       <g transform={`rotate(${ROTATE_ANGLE} ${CENTER_X} ${CENTER_Y})`}>
         <path d={backgroundPath} className="fill-none stroke-muted [stroke-linecap:round]" strokeWidth={18} />
-        {effects.on && (
+        {effects.on && localTarget !== undefined && (
           <g className={demand ? 'fx-breathe' : undefined}>
             <path
               d={targetPathSolid}
@@ -121,12 +121,15 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({
           strokeWidth={5}
           opacity={0.5}
         />
-        <path
-          d={targetPathSolid}
-          className="fill-none [stroke-linecap:round] transition-[stroke,stroke-width] duration-300"
-          stroke={color}
-          strokeWidth={width}
-        />
+        {/* Even without a length its round ends would show as a dot */}
+        {localTarget !== undefined && (
+          <path
+            d={targetPathSolid}
+            className="fill-none [stroke-linecap:round] transition-[stroke,stroke-width] duration-300"
+            stroke={color}
+            strokeWidth={width}
+          />
+        )}
         {targetAngle > currentAngle && (
           <path
             d={targetPathDiff}

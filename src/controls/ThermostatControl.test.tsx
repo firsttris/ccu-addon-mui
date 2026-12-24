@@ -204,4 +204,19 @@ describe('ThermostatControl', () => {
     fireEvent.click(mode());
     expect(setDataPoint).toHaveBeenCalledWith('BidCos-RF', 'A:1', 'MANU_MODE', 5.5);
   });
+
+  // An arc of no length still shows as a dot: its ends are round
+  it('marks no target on the dial while it is unknown', () => {
+    renderWithTheme(
+      <ThermostatControl
+        channel={channel('HEATING_CLIMATECONTROL_TRANSCEIVER', 'HmIP-RF', {
+          SET_POINT_TEMPERATURE: null,
+          ACTUAL_TEMPERATURE: null,
+          SET_POINT_MODE: null,
+          BOOST_MODE: true,
+        })}
+      />,
+    );
+    expect(screen.getByRole('slider').querySelectorAll('[stroke="#FF7043"], [fill="#FF7043"]')).toHaveLength(0);
+  });
 });
