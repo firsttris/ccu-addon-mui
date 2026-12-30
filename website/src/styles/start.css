@@ -51,3 +51,8 @@
   max-width: none;
   border-radius: 14px;
 }
+
+/* Phone: the table scrolls instead of squeezing the text beside the tiles to a letter per line */
+.sl-markdown-content table:has(img[src*="kacheln/"]) td:last-child {
+  min-width: 16rem;
+}
