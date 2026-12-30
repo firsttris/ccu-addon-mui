@@ -1,3 +1,8 @@
+---
+description: >-
+  An ccu-addon-mui mitarbeiten: lokale Umgebung, Befehle, Aufbau des Repositorys, Protokoll, Übersetzungen, Konventionen und Release.
+---
+
 # Entwicklung
 
 Hier findest du alles, was du brauchst, um am Add-on zu arbeiten: die lokale Umgebung, die wichtigsten
@@ -103,6 +108,7 @@ scripts/             import-link-profiles.mjs (Verknüpfungsvorlagen aus OpenCCU
                      import-parameter-labels.mjs (Namen der Parameter aus OpenCCU-Base),
                      import-service-texts.mjs (Texte der Servicemeldungen aus OpenCCU-Base)
 docs/                diese Dokumentation
+website/             Website aus docs/ (Astro Starlight); lokal: bun install && bun run dev
 ```
 
 ## Konventionen

@@ -1,3 +1,8 @@
+---
+description: >-
+  Wie ccu-addon-mui getestet wird: Vitest, Go-Tests, Fake-CCU, Playwright mit Mock und gegen den Stack, Screenshot-Vergleich und CI.
+---
+
 # Tests
 
 Das Add-on ändert Dinge an einer Zentrale, die ein Haus steuert. Deshalb ist fast jede Funktion

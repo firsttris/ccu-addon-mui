@@ -1,3 +1,8 @@
+---
+description: >-
+  ccu-addon-mui auf CCU3, OpenCCU oder openccu-lite installieren und aktualisieren: Anmeldung, HTTPS, App, Push, Optionen und Hilfe.
+---
+
 # Installation
 
 ccu-addon-mui ist ein Add-on („Zusatzsoftware“) für die Homematic-Zentrale. Es läuft auf der Zentrale

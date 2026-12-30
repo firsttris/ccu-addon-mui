@@ -1,3 +1,8 @@
+---
+description: >-
+  Die Homematic-Zentrale in MUI einrichten: Geräte anlernen, Direktverknüpfungen, Räume, Heizgruppen, Benutzer, Backup und Firmware.
+---
+
 # Einrichten
 
 Der Bereich *Einrichten* im Menü ersetzt die Seiten *Einstellungen* und *Systemsteuerung* der WebUI.

@@ -1,3 +1,8 @@
+---
+description: >-
+  Die API von ccu-addon-mui: JSON-Nachrichten über WebSocket, Anmeldung, Abos und Events, Fehlercodes, Nachrichtentypen und HTTP-Endpunkte.
+---
+
 # API: WebSocket-Protokoll
 
 App und Server sprechen über eine WebSocket-Verbindung mit JSON-Nachrichten. Dieses Dokument beschreibt

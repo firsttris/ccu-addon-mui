@@ -1,3 +1,8 @@
+---
+description: >-
+  Wie MUI aufgebaut ist: React-App und Go-Server auf der CCU, eine WebSocket-Verbindung dazwischen und die Schnittstellen der Zentrale.
+---
+
 # Architektur
 
 Das Add-on besteht aus zwei Teilen, die beide auf der CCU laufen: einer **App** im Browser (React) und

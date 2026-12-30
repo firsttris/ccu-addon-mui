@@ -1,3 +1,8 @@
+---
+description: >-
+  Alle Seiten der MUI-Dokumentation: Installation, Bedienung, Einrichten, Geräte, Vergleich mit der CCU3-WebUI und der Hintergrund.
+---
+
 # Übersicht
 
 Hier steht alles über ccu-addon-mui im Detail: wie du es installierst und bedienst, was jede Seite macht,

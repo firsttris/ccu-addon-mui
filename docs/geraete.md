@@ -1,3 +1,8 @@
+---
+description: >-
+  Welche Homematic-Geräte MUI bedient, welche Kachel jedes bekommt, die generische Kachel für alle anderen und was noch fehlt.
+---
+
 # Geräteunterstützung
 
 Kurz gesagt: **Jedes Gerät, das deine CCU über HmIP, HmIP Wired, BidCos-RF oder BidCos-Wired kennt, lässt sich im

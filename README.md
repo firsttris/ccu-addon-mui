@@ -13,7 +13,7 @@ das die alte WebUI im Alltag ersetzt, und auf openccu-lite die Oberfläche für 
 [![Release](https://img.shields.io/github/v/release/firsttris/ccu-addon-mui?logo=github&label=Release&color=2563eb)](https://github.com/firsttris/ccu-addon-mui/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/firsttris/ccu-addon-mui/total?label=Downloads&color=2563eb)](https://github.com/firsttris/ccu-addon-mui/releases)
 [![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
-[![Doku](https://img.shields.io/badge/Doku-firsttris.github.io%2Fccu--addon--mui-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/ccu-addon-mui/)
+[![Doku](https://img.shields.io/badge/Doku-firsttris.github.io%2Fccu--addon--mui-4f46e5?logo=astro&logoColor=white)](https://firsttris.github.io/ccu-addon-mui/)
 [![CCU3 | OpenCCU | openccu-lite](https://img.shields.io/badge/Zentrale-CCU3%20%7C%20OpenCCU%20%7C%20openccu--lite-1d4ed8)](https://firsttris.github.io/ccu-addon-mui/installation.html)
 
 [Warum?](#warum-mui) •
@@ -286,7 +286,8 @@ Weitere [Entwicklung](https://firsttris.github.io/ccu-addon-mui/entwicklung.html
 | `messages` | Texte der App auf Deutsch und Englisch (Paraglide) |
 | `e2e` · `e2e-stack` · `e2e-update` | Playwright: App gegen einen Mock, App mit Go-Server gegen die Fake-CCU, Update aus der App |
 | `addon_installer` | Was das Archiv auf der Zentrale einrichtet: Startskript, lighttpd, Update |
-| `docs` | Die Dokumentation, gebaut mit Zensical, auch als [Website](https://firsttris.github.io/ccu-addon-mui/) |
+| `docs` | Die Dokumentation, auch als [Website](https://firsttris.github.io/ccu-addon-mui/) |
+| `website` | Baut aus `docs` die Website (Astro Starlight) |
 
 ## Mitwirken
 

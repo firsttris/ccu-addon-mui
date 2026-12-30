@@ -1,3 +1,8 @@
+---
+description: >-
+  MUI im Alltag: Geräte schalten, Kacheln anordnen, Meldungen, Heizen, Diagramme, Programme und Systemvariablen auf Handy und Tablet.
+---
+
 # Bedienung
 
 So benutzt du das Add-on im Alltag: Geräte schalten, Meldungen bestätigen, Heizung einstellen, Diagramme

@@ -1,3 +1,8 @@
+---
+description: >-
+  So schützt MUI die Zentrale: Anmeldung mit CCU-Benutzern, Rechte, frisches Passwort für Einstellungen, Sperre und Audit-Log.
+---
+
 # Sicherheit
 
 Das Add-on kann alles, was die WebUI kann, bis hin zu Firewall und Werkseinstellungen. Deshalb gelten die

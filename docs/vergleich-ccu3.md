@@ -1,3 +1,8 @@
+---
+description: >-
+  Jede Funktion der CCU3-WebUI und was MUI daraus macht: vorhanden, fehlt oder besser gelöst, dazu Geschwindigkeit und Neues.
+---
+
 # Vergleich mit der CCU3-WebUI
 
 Wie weit ersetzt das Add-on die WebUI der CCU3? Grundlage sind das Hauptmenü der WebUI

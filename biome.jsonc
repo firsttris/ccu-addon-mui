@@ -13,7 +13,6 @@
       "!fixtures",
       "!go-server",
       "!docs",
-      "!overrides",
       "!messages",
       "!src/controls/links/profiles",
       "!src/controls/generic/parameterLabels.json",
