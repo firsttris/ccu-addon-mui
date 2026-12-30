@@ -117,7 +117,7 @@ copying to the weekdays. You create and change heating groups right in MUI.
 
 ## Who controls whom { #wer-steuert-wen }
 
-Links with device pictures and rooms, the same 722 templates as in the WebUI (for example the staircase
+Links with device pictures and rooms, the same templates as in the WebUI (for example the staircase
 light) and an expert mode with all parameters.
 
 [Direct links](../einrichten.md#direktverknüpfungen)
