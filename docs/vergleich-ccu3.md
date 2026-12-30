@@ -78,7 +78,7 @@ Legende: ✅ vorhanden · ➕ vorhanden und deutlich mehr als in der WebUI · �
 
 | Funktion der WebUI | | Im Add-on |
 |---|:---:|---|
-| CCU-Firmware: Update suchen und einspielen | ➕ | OpenCCU lädt das Update selbst, mit Prüfsumme und Speicherprüfung |
+| CCU-Firmware: Update suchen und einspielen | ➕ | OpenCCU lädt das Update selbst, mit Prüfsumme; der freie Speicher wird angezeigt |
 | Neustart, Herunterfahren | ✅ | |
 | Neustart im abgesicherten Modus | ✅ | Zusatzsoftware startet einmalig nicht, auch das Add-on nicht |
 | Protokollierung (Log-Level, Syslog, Logdateien) | ✅ | |

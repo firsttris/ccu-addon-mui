@@ -88,7 +88,7 @@ Auf openccu-lite:
 - Alle `capabilities` sind aus; Nachrichten für diese Teile ergeben `unknown message type`.
 - Occulites Gate meldet die Sitzung am WebSocket-Upgrade. `auth` und `login` antworten ohne Token mit
   Benutzer und Stufe (`authRequired: false`).
-- Ohne Sitzung kommt `SESSION_REQUIRED`, und die App leitet zu `/login`.
+- Ohne Sitzung kommt `SESSION_REQUIRED`, und die App zeigt „Sitzung abgelaufen“ mit einem Link zu `/login`.
 - Konnte occulited die Sitzung nicht prüfen (Neustart, Zeitüberschreitung), kommt `SYSTEM_UNAVAILABLE`; die
   App schickt `auth` nach drei Sekunden erneut.
 - `acknowledgeServiceMessage` ergibt für alles außer `STICKY_*` `NOT_SUPPORTED`: occulites Servicemeldungen

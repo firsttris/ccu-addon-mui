@@ -56,7 +56,7 @@ Arrange by drag & drop, the same on all devices.
 Rules from templates such as *Window open for long*, *Water detected* or *Door opened at night*, without a
 program on the CCU and without an email add-on. Alarms and service messages arrive on your phone as push.
 
-[Notification rules](bedienung.md#benachrichtigungsregeln)
+[Notification rules](../bedienung.md#benachrichtigungsregeln)
 </div>
 <div class="showcase-shot" markdown>
 ![Notification rules: templates, a rule for the bathroom window open for long below 18 °C and one for the front door at night](../screenshot-regeln.png){ width="1024" height="768" loading="lazy" }
@@ -72,7 +72,7 @@ program on the CCU and without an email add-on. Alarms and service messages arri
 Every data point and every system variable over time, with zoom, statistics, costs for energy meters and
 CSV export, also as a tile in a room.
 
-[Diagrams](bedienung.md#diagramme)
+[Diagrams](../bedienung.md#diagramme)
 </div>
 <div class="showcase-shot" markdown>
 ![Diagram with temperature and humidity over one week](../screenshot-diagramme.png){ width="1280" height="800" loading="lazy" }
@@ -88,7 +88,7 @@ CSV export, also as a tile in a room.
 Battery voltage with cut-off limit, reception in both directions, last report and reachability of all
 devices on one page, the most urgent on top.
 
-[Device health](bedienung.md#geräte-gesundheit)
+[Device health](../bedienung.md#geräte-gesundheit)
 </div>
 <div class="showcase-shot" markdown>
 ![Device health: counts of unreachable, battery empty, battery nearly empty and poor reception, below them the devices with voltage, reception and last report](../screenshot-gesundheit.png){ width="1024" height="768" loading="lazy" }

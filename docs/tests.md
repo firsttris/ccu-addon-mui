@@ -79,7 +79,7 @@ Coverage: `bun run test:go:coverage`.
 - **Drumherum auf der CCU**:
   - `status_cgi_test.go`: welche Log-Zeile `status.cgi` herausgibt und wann es „läuft“ meldet
   - `lighttpd_conf_test.go`: die Weiterleitung zeigt auf den Port des Servers (auch mit `WS_PORT` aus
-    `mui.conf`), nie auf die des Mediola NEO Servers (8088, 9099)
+    `mui.conf`), nie auf einen des Mediola NEO Servers (8088, 9099)
 
 ## E2E mit gemocktem WebSocket
 

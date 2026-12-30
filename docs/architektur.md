@@ -26,7 +26,7 @@ flowchart LR
     W["WebUI<br/>JSON-RPC, CGIs"]
   end
   App -- "HTTPS: App-Dateien<br/>/addons/mui" --> L
-  App <-- "WebSocket /ws/mui" --> L
+  App <-- "WebSocket /addons/mui/ws" --> L
   L <-- Proxy --> S
   S -- "HM-Script" --> R
   S -- "XML-RPC" --> RF
@@ -37,8 +37,8 @@ flowchart LR
   IP -- "Events an :9098" --> S
 ```
 
-- **lighttpd**, der Webserver der CCU, liefert die App aus (`/addons/mui/…`) und leitet `/ws/mui` an den
-  Go-Server weiter: dieselbe Adresse, dasselbe Zertifikat und dieselbe Firewall wie bei der WebUI.
+- **lighttpd**, der Webserver der CCU, liefert die App aus (`/addons/mui/…`) und leitet den WebSocket
+  (`/addons/mui/ws`, als Rückfall `/ws/mui`) an den Go-Server weiter: dieselbe Adresse, dasselbe Zertifikat und dieselbe Firewall wie bei der WebUI.
 - Die Skripte und Styles (`/addons/mui/assets/`) liegen nur gzip-gepackt auf der CCU (5,1 MB → 0,6 MB). Weil
   lighttpd kein Kompressionsmodul hat, liefert sie der Go-Server aus.
 - Der **Go-Server** ist nur über `127.0.0.1` erreichbar. Er spricht mit den Diensten der CCU und meldet sich
@@ -47,7 +47,7 @@ flowchart LR
 ## Auf der CCU
 
 Die Archive `mui-<version>-arm-ccu3-raspi.tar.gz` und `mui-<version>-x86_64-pc.tar.gz` enthalten die gebaute
-App, das Server-Binary für ihre Architektur und vier Dateien, die die CCU für Add-ons erwartet:
+App, das Server-Binary für ihre Architektur und sechs Dateien, die die CCU für Add-ons erwartet:
 
 | Datei | Aufgabe |
 |---|---|
@@ -110,7 +110,8 @@ App ist dieselbe; der Server sagt ihr bei der Anmeldung, was es gibt.
 | Events | Callback-Server | Event-Stream, holt Verpasstes nach; Startwerte aus dem Zustandsspeicher |
 | Funkdienste | direkt | `lite-rpc`, mit der Sitzung des Nutzers, der etwas ändert |
 
-Was nur eine CCU hat, verteilt `dispatch_ccu.go`; diese Dateien bauen nur ins CCU-Paket.
+Was nur eine CCU hat, verteilt `dispatch_ccu.go`. Dieser Code steht in Dateien mit `//go:build !lite` und baut nur ins
+CCU-Paket.
 
 ## Schnittstellen der CCU
 
@@ -124,8 +125,8 @@ Benutzer und das Systemprotokoll. Der Server schickt ihr HM-Script per `POST /re
 - **55 Vorlagen** in `pkg/rega/scripts/*.tcl` (die Endung ist historisch), ins Binary eingebettet;
   Platzhalter wie `{{ADDRESS}}` werden ersetzt.
 - Die Skripte geben **tabulatorgetrennte Zeilen** aus, das JSON baut Go. So ist nichts zu maskieren.
-- **Abbruch erkennen**: Bei einem Laufzeitfehler bricht ReGa ab und antwortet trotzdem mit 200. Skripte mit
-  vollständiger Ausgabe laufen über `ExecuteComplete`, das ohne Endmarke einen Fehler meldet.
+- **Abbruch erkennen**: Bei einem Laufzeitfehler bricht ReGa ab und antwortet trotzdem mit 200. Skripte, deren Ausgabe
+  vollständig sein muss, laufen über `ExecuteComplete`, das ohne Endmarke einen Fehler meldet.
 - **Keine Funktionen der WebUI-Seiten** (etwa `web.webGetValueFromList` in `functions.fn::WriteDPText`): Die
   Skripte lesen solche Werte selbst (`ValueList().StrValueByIndex(";", n)`).
 - **Ablehnen statt maskieren**: HM-Script hat keine verlässlichen Escapes, siehe
@@ -246,7 +247,8 @@ flowchart TB
 - **Schalten** ist optimistisch. Lehnt die CCU ab, nimmt die App den Zustand zurück, wenn inzwischen kein
   Event einen neueren brachte.
 - **Systemvariablen, Alarme, Servicemeldungen** führt ReGa ohne Events (XML-RPC kennt nur Datenpunkte). Der
-  Server [liest sie einmal für alle Apps](protokoll.md#abos-und-events), auch für den Push-Dienst: ReGa
+  Server [liest sie einmal für alle Apps](protokoll.md#abos-und-events), Alarme und Servicemeldungen auch für den
+  Push-Dienst: ReGa
   arbeitet Skripte nacheinander ab, und mehrere selbst fragende Tablets bremsten WebUI und Programme.
 
 ### Kacheln

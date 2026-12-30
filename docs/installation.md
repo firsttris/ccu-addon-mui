@@ -186,7 +186,7 @@ Alles unter `/usr/local/etc/config` ist Teil jedes CCU-Backups.
 | `/usr/local/addons/mui/` | App, Server (`go-server/ccu-addon-mui-server`), `update-check.cgi` (Update-Prüfung), `status.cgi` (läuft der Server?) |
 | `/usr/local/etc/config/addons/www/mui` | Link, über den die CCU `/addons/mui` ausliefert |
 | `/usr/local/etc/config/rc.d/mui` | Startskript |
-| `/usr/local/etc/config/lighttpd/mui.conf` | Weiterleitung von `/ws/mui` und `/addons/mui/assets/` an den Server (bei jeder Installation neu geschrieben) |
+| `/usr/local/etc/config/lighttpd/mui.conf` | Weiterleitung von `/ws/mui`, `/addons/mui/ws` und `/addons/mui/assets/` an den Server (bei jeder Installation neu geschrieben) |
 | `/usr/local/etc/config/mui.conf` | deine Optionen (optional) |
 | `/usr/local/etc/config/mui-auth.key` | Schlüssel der Anmeldungen. Löschen meldet alle Geräte ab |
 | `/usr/local/etc/config/mui-sessions.json` | angemeldete Geräte |
@@ -211,8 +211,10 @@ In der WebUI unter *Zusatzsoftware → Deinstallieren*. Für ein Update ist das 
 
 ### „MUI lässt sich nicht laden“
 
-Der Server läuft nicht. Die Seite zeigt darunter, ob er läuft, und wenn nicht, die Zeile aus dem Log, mit der
-er abgebrochen ist.
+Der Server antwortet nicht. Auf der CCU zeigt die Seite darunter, was los ist:
+
+- **Er läuft nicht:** mit der Zeile aus dem Log, mit der er abgebrochen ist.
+- **Er startet gerade:** lade die Seite in einer Minute neu.
 
 1. Add-on unter *Zusatzsoftware* neu starten und die Seite neu laden.
 2. Startet er nicht, steht der Grund im Log: `/var/log/mui-websocket-server.log`, auf openccu-lite

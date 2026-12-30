@@ -37,12 +37,14 @@ curl -X POST http://127.0.0.1:18080/fake/set \
 ```
 
 <details>
-<summary>Strg+C, Strg+Z und die Tastenkürzel von Vite</summary>
+<summary>Strg+C, Strg+Z, Farben und die Tastenkürzel von Vite</summary>
 
 - Strg+C beendet alle drei, Strg+Z hält sie an, `fg` setzt sie fort. Endet eines, stoppt Bun die anderen.
 - Die Kürzel von Vite (`h`, `o`, `r`, …) gibt es nur, wenn du `bun run start:fe` allein startest.
 - Änderst du die Skripte: Jeder Schritt ist ein einziger Befehl mit `exec`, weil Bun SIGINT nur an diesen
   Prozess schickt. Gebaut wird in `prestart:*` mit `go build`; `go run` reicht SIGINT nicht weiter.
+- Ebenso: Bun leitet die Ausgabe durch eine Pipe. `dev` und `dev:fake` setzen deshalb im Terminal `FORCE_COLOR=1`,
+  damit die Farben bleiben.
 
 </details>
 
@@ -294,7 +296,9 @@ Der Aufbau steht unter [Architektur](architektur.md#zwei-plattformen), die Anmel
   Wartungskanälen. Alarme gibt es nicht, Push und Regeln laufen unverändert.
 - **Oberfläche:** Statt Programmen und *System*-Einstellungen verweist die App auf openccu-lite
   (`src/views/setup/LiteHints.tsx`). In dessen Rahmen übernimmt sie Hell/Dunkel und Sprache (`?theme=`,
-  `?lang=`, `postMessage` `openccu-lite:theme`) und verbindet sich installiert mit `/addons/mui/ws`.
+  `?lang=`, `postMessage` `openccu-lite:theme`).
+- **WebSocket:** Installiert verbindet sich die App mit `/addons/mui/ws`; nur dort reicht occulites Sitzungs-Gate die
+  Anmeldung weiter.
 
 </details>
 
