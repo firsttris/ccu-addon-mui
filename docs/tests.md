@@ -5,23 +5,22 @@ description: >-
 
 # Tests
 
-Das Add-on ändert Dinge an einer Zentrale, die ein Haus steuert. Deshalb ist fast jede Funktion
-automatisch getestet, und zwar auf mehreren Ebenen, bis hin zu Durchläufen im echten Browser gegen den
-echten Server und eine nachgebaute CCU.
+Das Add-on steuert ein Haus, deshalb ist fast jede Funktion automatisch getestet, bis hin zum Durchlauf im
+echten Browser. Alles davon kannst du [selbst laufen lassen](#selbst-laufen-lassen), ohne CCU.
 
 ## Überblick
 
-| Ebene | Was echt ist | Was nachgebaut ist | Tests | in der CI |
-|---|---|---|---:|:---:|
-| **Unit (Vitest)** | Funktionen und einzelne Komponenten der App | – | 309 in 58 Dateien | ✅ |
-| **Go** | Server-Pakete; Integration: der ganze Server | die CCU (Fake-CCU), openccu-lite (Fake-Lite) | 335 Testfunktionen in 81 Dateien | ✅ |
-| **Protokoll** | jede Nachricht des Servers in den Go-Tests, jede Nachricht des Mocks an die App in den E2E-Tests | – | gegen `protocol/schema.json` | ✅ |
-| **E2E mit Mock** | App im Browser | der WebSocket (im Browser) | 35 + 2 + 2 + 1 + 4 | ✅ |
-| **E2E gegen den Stack** | Browser, App, Go-Server, WebSocket, XML-RPC, ReGa-Aufrufe | nur die CCU (Fake-CCU) | 74 | ✅ |
-| **openccu-lite-VM** | openccu-lite aus seinem Release-Image (QEMU), occulited, lighttpd, Sitzungs-Gate, Installation des Pakets | nichts; aber ohne Funkmodul, also ohne Geräte | 3 Phasen | ✅ bei Lite-Änderungen, wöchentlich, vor Releases |
-| **Screenshot-Vergleich** | Darstellung in 3 Größen, hell und dunkel | der WebSocket | 72 | ✅ |
+| Ebene | Was echt ist | Was nachgebaut ist |
+|---|---|---|
+| **[Unit (Vitest)](#unit-tests-vitest)** | Funktionen und einzelne Komponenten der App | – |
+| **[Go](#go-tests)** | Server-Pakete; in der Integration der ganze Server | die CCU ([Fake-CCU](#die-fake-ccu)), openccu-lite |
+| **[E2E mit Mock](#e2e-mit-gemocktem-websocket)** | App im Browser | der WebSocket |
+| **[E2E gegen den Stack](#e2e-gegen-den-stack)** | Browser, App, Go-Server, WebSocket, XML-RPC, ReGa-Aufrufe | nur die CCU |
+| **[openccu-lite-VM](#auf-einer-openccu-lite-vm)** | openccu-lite aus seinem Release-Image in QEMU, mit Installation des Pakets | nichts, aber ohne Funkmodul und Geräte |
+| **[Screenshot-Vergleich](#screenshot-vergleich)** | Darstellung in 3 Größen, hell und dunkel | der WebSocket |
 
-Zusammen über 600 Tests, dazu 72 Screenshot-Vergleiche.
+Alle laufen in der [CI](#ci). Jede Nachricht des Servers (Go) und des Mocks (E2E) wird gegen
+`protocol/schema.json` geprüft.
 
 ```mermaid
 flowchart LR
@@ -33,210 +32,135 @@ flowchart LR
 
 ## Die Fake-CCU
 
-Herzstück der Tests ist `go-server/pkg/fakeccu`, eine CCU zum Mitnehmen (gut 3.700 Zeilen Go). Sie lädt
-eine **Fixture** (`fixtures/demo-ccu.json`: 3 Räume, 2 Gewerke, 36 Kanäle, Benutzer `Admin`/`secret` und
-`Gast`/`gast`, Gerätebeschreibungen und Paramsets für BidCos-RF und HmIP-RF, Systemvariablen, Programme,
-Favoriten, ein Gerät im Posteingang) und startet fünf Server:
+`go-server/pkg/fakeccu` ist eine CCU zum Mitnehmen. Sie lädt eine **Fixture** (`fixtures/demo-ccu.json`:
+Räume, Kanäle, Geräte, Programme, die Benutzer `Admin`/`secret` und `Gast`/`gast`) und antwortet als:
 
-- **ReGa**: erkennt jedes Skript des Servers an seiner Vorlage, denn sie macht aus jeder der 58 Vorlagen
-  einen regulären Ausdruck, liest die eingesetzten Werte heraus und antwortet wie `rega.exe`. Einen
-  HM-Script-Interpreter braucht es dafür nicht.
-- **XML-RPC** für BidCos-RF, HmIP-RF, VirtualDevices und BidCos-Wired: Gerätebeschreibungen, Paramsets, Anlernen,
-  Verknüpfungen, Firmware, Gerätetausch … Änderungen schickt sie wie die echte CCU als Events an die
-  angemeldeten Callbacks. Nach einem `putParamset` steht `CONFIG_PENDING` drei Sekunden auf `true`.
-- **WebUI**: `Session.login`, die Admin-Aufrufe per JSON-RPC, die CGI-Seiten für Backup, Restore, Firmware,
-  Add-ons und Werkseinstellungen, `fileupload.ccc`.
+- **ReGa**: erkennt jedes Skript des Servers an seiner Vorlage, ganz ohne HM-Script-Interpreter.
+- **XML-RPC** für BidCos-RF, HmIP-RF, VirtualDevices und BidCos-Wired; Änderungen kommen wie bei der echten
+  CCU als Events zurück. Nach einem `putParamset` steht `CONFIG_PENDING` drei Sekunden auf `true`.
+- **WebUI**: `Session.login`, Admin-Aufrufe per JSON-RPC, die CGI-Seiten (Backup, Restore, Firmware, Add-ons,
+  Werkseinstellungen), `fileupload.ccc`.
 - **HMServer** für Heizgruppen.
-- **Steuerung für Tests**: `POST /fake/set` lässt ein Gerät einen Wert melden (z. B. ein Fenster öffnet sich),
-  `POST /fake/reset` setzt alles auf die Fixture zurück.
 
-Konfigurationsdateien wie `rfd.conf`, `netconfig`, `firewall.conf` und `groups.gson` kopieren die Tests in
-ein frisches Verzeichnis, damit jeder Lauf sauber beginnt.
+Tests steuern sie mit `POST /fake/set` (ein Gerät meldet einen Wert,
+[Beispiel](entwicklung.md#ohne-ccu-gegen-die-fake-ccu)) und `POST /fake/reset` (zurück zur Fixture).
+Konfigurationsdateien wie `rfd.conf`, `netconfig`, `firewall.conf` und `groups.gson` werden je Lauf frisch
+kopiert.
 
-Eine Fixture lässt sich aus der eigenen CCU erzeugen (`bun run export:ccu`). `fixtures/my-ccu.json` ist ein
-anonymisierter Export einer echten Zentrale mit 482 Kanälen; er dient als Prüfstein für Gerätebeschreibungen
-aus der Praxis.
+Eine eigene Fixture erzeugt der [Export deiner CCU](entwicklung.md#eine-kachel-für-ein-neues-gerät).
+`fixtures/my-ccu.json` ist so ein anonymisierter Export einer echten Zentrale, als Prüfstein aus der Praxis.
 
 ## Unit-Tests (Vitest)
 
-`bun run test` · Konfiguration `vitest.config.mts` (jsdom, Testing Library, auf derselben Laufzeit wie die App,
-TanStack Redact). Die Testdateien laufen in Worker-Threads (`pool: 'threads'`): Der Standard-Pool `forks` startet
-seit Vitest 5.1 einen Watchdog-Prozess, den Bun nicht unterstützt (`child.channel.unref()` fehlt).
+Konfiguration: `vitest.config.mts` (jsdom, Testing Library, TanStack Redact wie in der App). Getestet werden
+vor allem Logik und kritische Komponenten:
 
-Getestet werden vor allem reine Logik und kritische Komponenten:
-
-- **Generische Kachel gegen alle Fixtures** (`ParamsetView.test.tsx`): jede Paramset-Beschreibung aus
-  `fixtures/*.json`, auch aus dem Export der echten CCU, muss sich rendern lassen. 89 Fälle.
-- Einstellungen: welcher Parameter welches Bedienelement bekommt (`settingKinds.test.ts`)
-- Wochenprogramme von Thermostaten und Aktoren, Programmmodell, Verknüpfungsvorlagen
-- Events in den Cache einspielen, Kanäle sortieren und ausblenden (`channels.test.ts`)
-- Diagramme: Skalen, Ticks, CSV (`chart.test.ts`), Kachel-Layout
-- Validierungen der Einrichten-Seiten: Firewall, Netzwerk, LAN-Gateways, Zertifikat, Anlernen, Benutzer
-- Zuordnung der Kanaltypen zu Kacheln (`registry.test.ts`)
-- Übersetzungen: Deutsch und Englisch haben dieselben Schlüssel, keiner ist leer
+- die **generische Kachel gegen alle Fixtures** (`ParamsetView.test.tsx`): jede Paramset-Beschreibung aus
+  `fixtures/*.json` muss sich rendern lassen
+- welches Bedienelement ein Parameter bekommt (`settingKinds.test.ts`), Zuordnung Kanaltyp → Kachel
+  (`registry.test.ts`)
+- Wochenprogramme, Programmmodell, Verknüpfungsvorlagen
+- Events im Cache, Sortieren und Ausblenden (`channels.test.ts`)
+- Diagramme (`chart.test.ts`), Kachel-Layout
+- Validierungen unter *Einrichten*
+- Übersetzungen: beide Sprachen haben dieselben Schlüssel, keiner ist leer
 
 ## Go-Tests
 
-`bun run test:go` · Coverage: `bun run test:go:coverage`
+Coverage: `bun run test:go:coverage`.
 
-- **Pakete**: ReGa (Skripte, Parser, Validierung, Programm-Code), XML-RPC-Client und -Server, Anmeldung und
-  Tokens, Einstellungen, Diagramme, Push, Audit, Add-ons, Logs …
-- **Integration** (65 Tests): `go-server/integration_test.go` baut den Stack auf, die Tests stehen nach
-  Domänen in `stack_devices_test.go`, `stack_logic_test.go` und `stack_system_test.go`. Jeder Test startet
-  die Fake-CCU auf freien Ports und den **echten** Server mit temporären Dateien, wartet auf die Anmeldung
-  für Events und spricht dann über einen WebSocket-Client mit ihm: anmelden, schalten, Events, Rechte, Admin-Token, Paramsets, Anlernen,
-  Verknüpfungen, Programme, Backup …
-- **openccu-lite** (`go test -tags lite ./...`): Dieselbe Fake-CCU im Lite-Modus (`fakeccu.CCU.Lite`) hat
-  keine ReGa und keine WebUI, sondern beantwortet occulites APIs aus derselben Fixture: Metadaten (Namen,
-  Räume, Gewerke, auch verschachtelt mit Verschieben und Löschen), den Change-Stream der Metadaten,
-  Sitzungen, Zustandsspeicher, Event-Stream mit `resync`, Servicemeldungen und
-  Heizgruppen. Die
-  Integrationstests in `go-server/lite_integration_test.go` starten den Lite-Server dagegen: Anmeldung über
-  das Gate, Räume und Kanäle, Schalten mit dem Event aus dem Stream, Umbenennen, Layouts, Favoriten,
-  Posteingang, Heizgruppen, virtuelle Taster, Servicemeldungen, Gesundheit, Regeln und Push, dazu von
-  Geräten geerbte Räume (`TestLiteInheritedRooms`) und was dort anders geht (`TestLiteLimits`: Diagramm
-  ohne Systemprotokoll, Sprache in `DATA_DIR`, nur Sticky-Meldungen bestätigen, `elevate` nur für
-  Administratoren). `TestLiteCallsWithTheUsersSession` prüft, dass die Funkdienste über `lite-rpc` gehen und
-  Änderungen mit der Sitzung des Nutzers. `TestLiteLayoutsFollowRoomsMovedInOpenccuLite` verschiebt einen Raum
-  in openccu-lite und löscht den darüber, `TestLiteResync` liest nach `resync` den Zustandsspeicher neu.
-- **Protokoll-Vertrag**: Die Hilfsfunktion, die Nachrichten des Servers liest, prüft **jede** gegen
-  `protocol/schema.json`. Ein eigener Test stellt sicher, dass das Schema unbekannte Felder ablehnt.
+- **Pakete**: ReGa, XML-RPC, Anmeldung und Tokens, Einstellungen, Diagramme, Push, Audit, Add-ons, Logs …
+- **Integration**: `go-server/integration_test.go` baut den Stack, die Tests stehen in `stack_*_test.go`.
+  Jeder startet die Fake-CCU auf freien Ports und den **echten** Server und spricht per WebSocket mit ihm.
+- **openccu-lite** (`-tags lite`): Die Fake-CCU im Lite-Modus (`fakeccu.CCU.Lite`) beantwortet occulites
+  APIs aus derselben Fixture. Die Tests stehen in `go-server/lite_integration_test.go`.
+- **Protokoll-Vertrag**: **Jede** Nachricht des Servers wird gegen `protocol/schema.json` geprüft; ein Test
+  stellt sicher, dass das Schema unbekannte Felder ablehnt.
+- **Drumherum auf der CCU**:
+  - `status_cgi_test.go`: welche Log-Zeile `status.cgi` herausgibt und wann es „läuft“ meldet
+  - `lighttpd_conf_test.go`: die Weiterleitung zeigt auf den Port des Servers (auch mit `WS_PORT` aus
+    `mui.conf`), nie auf die des Mediola NEO Servers (8088, 9099)
 
 ## E2E mit gemocktem WebSocket
 
-`bun run test:e2e` · Konfiguration `playwright.config.ts`
+Konfiguration: `playwright.config.ts`. Die App läuft in echtem Chromium, nur `window.WebSocket` ersetzt
+`e2e/helpers/websocketMock.ts`. Über `window.__wsMock` löst ein Test Events aus, lässt das Schalten
+scheitern, setzt Alarme und prüft gesendete Nachrichten.
 
-Die App läuft im Vite-Dev-Server und in echtem Chromium; nur `window.WebSocket` ist durch einen Mock ersetzt
-(`e2e/helpers/websocketMock.ts`), der Anfragen im Browser beantwortet und über `window.__wsMock` steuerbar
-ist: Events auslösen, das nächste Schalten scheitern lassen, Alarme setzen, gesendete Nachrichten prüfen.
+Damit der Mock nicht vom Server abweicht, prüft `e2e/helpers/protocol.ts` nach jedem Test seine Nachrichten
+gegen `ServerMessage` im Schema.
 
-Damit der Mock nicht unbemerkt vom echten Server abweicht, zeichnet er jede Nachricht an die App auf, und
-nach jedem Test prüft `e2e/helpers/protocol.ts` sie gegen `ServerMessage` in `protocol/schema.json`, wie die
-Go-Tests die Nachrichten des Servers. Weicht eine Antwort oder Push-Nachricht ab, schlägt der Test fehl und
-nennt die Nachricht.
+| Datei | prüft |
+|---|---|
+| `frontend-mocked-websocket.spec.ts` | Kacheln, Events, Rücknahme bei Fehlern, Meldungen, Alarme, Favoriten, Anordnen |
+| `auth.spec.ts` | Anmeldung, Token über einen Neustart, Abmelden |
+| `lite.spec.ts` | die App als openccu-lite (`installWebSocketMock(page, { lite: true })`) |
+| `lite-session.spec.ts` | eine abgelaufene Sitzung führt zur Anmeldung von openccu-lite |
+| `boot-error.spec.ts` | ein Hinweis statt weißer Seite, wenn der Server nicht läuft (503) |
 
-Abgedeckt sind die Kacheln (Licht, Dimmer, Farblicht, Rollladen, Türschloss nur mit Geste, Fenster, Melder,
-Sirene, Zutritt, Eingänge, Sensoren für Regen, Licht, CO₂, Feinstaub, Boden, Neigung und Netzausfall, Bewässerung, Fensterantriebe, Thermostate, Energie), Events und Event-Schübe, Rücknahme bei Fehlern, Batterie und
-Erreichbarkeit, Meldungen, Alarme, Favoriten, Startseite, Kacheln anordnen, die generische Kachel und
-*Alle Geräte*. `auth.spec.ts` prüft Anmeldung, Token über einen Neustart hinweg und Abmelden. `lite.spec.ts`
-lässt den Mock als openccu-lite antworten (`installWebSocketMock(page, { lite: true })`) und prüft, dass
-die App Programme, Systemvariablen, Alarme und die Systemeinstellungen ausblendet, nicht danach fragt und
-stattdessen auf Automationen und die Seiten von openccu-lite verweist. `lite-session.spec.ts` prüft, dass eine
-abgelaufene Sitzung zur Anmeldung von openccu-lite führt statt ins eigene Login-Formular. `boot-error.spec.ts`
-lässt das Skript der App mit 503 scheitern, wie lighttpd, wenn der Server nicht läuft, und prüft den Hinweis
-in `index.html` statt einer weißen Seite, auch mit dem, was `status.cgi` meldet. Das Skript selbst prüft
-`go-server/status_cgi_test.go`: welche Zeile des Logs es herausgibt (nur die seit dem letzten Start, mit der
-der Server abgebrochen ist), und dass es „läuft“ nur für den Prozess des Servers meldet.
-`go-server/lighttpd_conf_test.go` prüft, dass die Weiterleitung von lighttpd (beide Fragmente) auf den
-Standardport des Servers zeigt, dass `lighttpd-conf.sh` einen `WS_PORT` aus `mui.conf` übernimmt und
-ungültige Werte verwirft, dabei auf demselben Port landet wie der Server, der `mui.conf` über `rc.d/mui`
-einliest (mit BusyBox, auch mit Kommentar hinter dem Wert oder Windows-Zeilenende), und dass keiner der Ports dem Mediola NEO Server gehört (8088, 9099).
-
-`bun run test:e2e:coverage` misst dabei die Abdeckung des Frontend-Codes (nyc, Bericht unter
-`coverage/playwright`).
+Coverage: `bun run test:e2e:coverage` (nyc, Bericht unter `coverage/playwright`).
 
 ## E2E gegen den Stack
 
-`bun run test:stack` (braucht Go) · Konfiguration `playwright.stack.config.ts`
-
-Playwright startet drei Prozesse: die Fake-CCU, den echten Go-Server (mit allen Dateipfaden in einem
-temporären Verzeichnis) und Vite. Die Update-Prüfung des Add-ons fragt die Fake-CCU statt GitHub
-(`ADDON_RELEASE_URL`), wie schnell GitHub antwortet, spielt also keine Rolle. Jeder Test setzt die Fake-CCU
-zurück, meldet sich über die Anmeldemaske an und bedient die App wie ein Mensch. Die Kette ist echt:
-Browser → Vite-Proxy → Go-Server → Fake-CCU und die Events zurück.
-
-Die 74 Tests decken praktisch jede Funktion von *Einrichten* ab, zum Beispiel:
-
-- Licht schalten und Live-Events von einem anderen „Gerät“, Geräteprobleme, Dimmer
-- Geräteeinstellungen mit Vorschau und Übertragungsstatus, Gastrechte, abgelaufenes Admin-Token
-- Umbenennen, Räume und Gewerke, Anlernen, Posteingang, Löschen, Anlernen mit KEY/SGTIN, Wired-Gerätesuche
-- Systemvariablen, Programm-Editor, Skript testen, *Als neues Programm speichern*
-- Direktverknüpfungen mit Vorlage und mit allen Parametern
-- Wochenprogramme für Thermostat und Schaltaktor, Heizgruppen
-- Firmware-Update, Backup erstellen und einspielen, CCU-Firmware mit Lizenz, Add-ons installieren
-- Benutzer, Passwort ändern, angemeldete Geräte abmelden
-- Zeitzone und Zeitserver, Standort, Netzwerk, Firewall, LAN-Gateway, Zertifikat, SSH,
-  Sicherheitsschlüssel, Sitzungs-Timeout, Sicherheitsstufe, Werkseinstellungen
-- Diagramme, Systemprotokoll, virtuelle Taster, Funktionstest, Energiepreise, Info-LED
+Konfiguration: `playwright.stack.config.ts`, braucht Go. Playwright startet Fake-CCU, Go-Server (Dateien in
+einem temporären Verzeichnis) und Vite. Auch die Update-Prüfung fragt die Fake-CCU statt GitHub
+(`ADDON_RELEASE_URL`). Jeder Test setzt die Fake-CCU zurück, meldet sich an und bedient die App wie ein
+Mensch: schalten, anlernen, Programme, Verknüpfungen, Backup, Firmware und praktisch alles unter
+*Einrichten*.
 
 ## Auf einer openccu-lite-VM
 
-`scripts/lite-vm-test.sh <openccu-lite-x86_64-ova-*.zip> <mui-*-x86_64-lite.tar.gz>` (braucht
-`qemu-system-x86_64`, mit KVM in wenigen Minuten, ohne deutlich langsamer)
+Nur dieser Test zeigt, ob das Paket auf einem echten openccu-lite installiert und läuft:
 
-Die Tests gegen die Fake-Lite prüfen, was MUI aus occulites APIs macht. Ob das Paket auf einem echten
-openccu-lite überhaupt installiert und läuft, prüft erst dieser Test: Er bootet das x86_64-Image eines
-openccu-lite-Releases headless in QEMU, wie openccu-lites eigenes `scripts/lite-qemu-test.sh`, legt den
-ersten Administrator an, nimmt die Homematic Software License (HMSL) 2.0 von eQ-3 an (ohne sie zeigt die
-Oberfläche seit openccu-lite 3 nichts; der Eigentümer des Repositorys hat dem zugestimmt, bei einer neuen
-Fassung wird der Test rot, bis er sie gelesen und den Hash im Skript erneuert hat), stellt HmIP-RF auf *Keins* (seit openccu-lite 2 startet hmipserver ohne
-Funkmodul nur so, als `HMServer.jar` mit den virtuellen Geräten; `PUT /api/system/v1/radio/connections`)
-und installiert das Paket über occulites Add-on-API, wie dessen Seite *Zusatzsoftware* es hochlädt. Dann läuft `go-server/litevm` (Build-Tag `litevm`) in fünf Phasen gegen die
-VM, über lighttpd und occulites Sitzungs-Gate:
+```bash
+scripts/lite-vm-test.sh <openccu-lite-x86_64-ova-*.zip> <mui-*-x86_64-lite.tar.gz>
+```
 
-- **prepare:** Anmeldung über das Gate (`platform: lite`, Administrator), alles, was die App beim Start
-  liest, ein Raum mit Umlauten in occulites Metadaten, sein Layout und die Sprache in `DATA_DIR`.
-- **verify:** nach einem Neustart des Dienstes `addon-mui`, nach einer erneuten Installation (Update) und
-  nach einem Neustart des ganzen Systems sind Raum, Layout und Sprache noch da. Nach dem Neustart kommt das
-  Add-on von selbst wieder (`"start": "early"`, es wartet selbst auf die Funkdienste).
-- **levels:** Konten mit den Stufen *configure* und *operate*, jedes über das Gate angemeldet.
-  *configure* benennt einen Raum um, und die Änderung kommt mit seiner eigenen Sitzung bei occulited an.
-  Heizgruppen und Gerät löschen bekommen `FORBIDDEN`, *operate* darf nichts einrichten. Der Administrator
-  legt eine Heizgruppe mit Umlauten über occulites Gruppen-API an. Ihr Gerät liegt in hmipserver
-  (`VirtualDevices` läuft ohne Funkmodul, mit HmIP-RF auf *Keins*). MUIs Geräteliste für *configure* muss dieselbe sein,
-  die lite-rpc (`/api/rpc/v1/json/VirtualDevices`) dieser Sitzung direkt gibt. An diesem Gerät setzt
-  *operate* einen Wert (`setDatapoint` über lite-rpc, `rpc:operate`) und liest ihn mit `getParamset`
-  (`VALUES`) zurück. Ein Event gibt es dafür nicht: hmipserver schickt für einen Wert an einer Heizgruppe
-  ohne Mitglieder keins, erst die Antwort eines Mitglieds brächte eins, und die VM hat keine Geräte
-  (bis 1.0.0-beta.1 kam
-  nur zufällig eine Statusmeldung von occulited an). Antwortet hmipserver nach dem Anlegen der Gruppe
-  auch nach einer Minute nicht (`503 down`, siehe Plan), meldet der Test den Schritt als übersprungen; jeder andere
-  Fehler und ein Wert, der nicht zurückkommt, bleiben rot. *configure* ändert eine
-  Einstellung (MASTER, `rpc:configure`) und setzt sie zurück; *operate* bekommt dabei `FORBIDDEN`.
-- **fresh:** nach Deinstallieren (`POST /api/system/v1/addons/mui/uninstall`) und neuer Installation sind
-  Layout und Sprache weg, der Raum in occulites Speicher ist noch da.
-- **logout:** Ein Abmelden in openccu-lite schließt die offene Verbindung (Neuprüfung jede Minute), die
-  nächste bekommt `SESSION_REQUIRED` oder wird vom Gate abgewiesen.
+Er braucht `qemu-system-x86_64` (mit KVM wenige Minuten, ohne deutlich länger). Das Skript bootet das Image,
+legt einen Administrator an, installiert das Paket wie die Seite *Zusatzsoftware* und lässt
+`go-server/litevm` (Build-Tag `litevm`) über lighttpd und das Sitzungs-Gate laufen.
 
-Dazu öffnet `scripts/lite-vm-browser.mjs` die App in Chrome, wie openccu-lites Rahmen sie öffnet
-(`/addons/mui/?theme=dark&lang=en`, über lighttpd und das Gate): Der Raum aus dem Test steht da, Thema und
-Sprache kommen aus den Parametern, und es gibt keine Konsolenfehler, keine Ausnahmen und keine
-fehlgeschlagenen Anfragen unter `/addons/mui/`. Dafür legt die Phase *showcase* vorher drei Räume mit je
-einer Heizgruppe an (ein virtueller Thermostat ist das einzige Gerät, das die VM ohne Funkmodul haben
-kann). Dann fotografiert das Skript die App in openccu-lites Oberfläche (`/nav/mui`, die Seite seines
-Menüeintrags) hell und dunkel auf Desktop und Handy und darin einige Seiten der App, so wie ein Nutzer sie
-erreicht: `screenshots/` im Artefakt `lite-vm-logs`. Dabei prüft es auch, dass es auf openccu-lite keinen
-Link in die WebUI gibt und die Hilfe auf openccu-lites Doku und Lizenzen zeigt. Bietet openccu-lite das ganze Fenster
-für MUI an (seit 1.0.0-dev.45), schaltet es das für den Testnutzer ein, fotografiert MUI ohne openccu-lites
-Leiste auf Desktop und Handy und prüft, dass MUIs Menü den Weg zurück (`/`) anbietet. Hat das System die Gerätebilder (seit 1.0.0-dev.45), prüfen Test und Skript sie
-auch: `getDeviceImages` kennt die Typen und sagt, wo openccu-lite sie ausliefert, das Bild des
-Heizgruppen-Geräts kommt dort an, und in der Geräteliste ist ein Bild wirklich geladen
-(`app-device.png` zeigt die Geräteseite).
-
-Dazwischen prüft das Skript, dass `/addons/mui/` ohne Sitzung zur Anmeldung umleitet, dass openccu-lites
-Backup (`GET /api/system/v1/backup`) `mui-lite.json`, `mui-tiles.json` und die Sprachprofile enthält, und dass das Journal
-des Add-ons keine Schreibfehler (`EACCES`, `EROFS`, *permission denied*) und keinen Panic enthält. Ein
-Wiederherstellen ersetzt `/usr/local` und startet das System neu; dass es die Dateien zurückbringt, ist
-Sache des Systems, dass sie im Backup sind, unsere. Die Dauer jedes Schritts steht in der Zusammenfassung
-des Workflows, Serial-Log, Journal, Antworten und die Dateiliste des Backups im Artefakt `lite-vm-logs`.
-Scheitert ein Schritt, schreibt das Skript eine Diagnose ins Log des Jobs: Navigation, Add-on und Dienst
-aus occulites Sicht, die Antworten unter `/addons/mui/` mit Sitzung und die letzten Zeilen des Journals von
-lighttpd, `addon-mui`, `occulited` und `hmipserver` (darin `VirtualDevices`), damit sich ein Fehler ohne die
-VM eingrenzen lässt, etwa ob ein Event hmipserver verlassen hat und bei occulited angekommen ist.
+> [!WARNING]
+> Das Skript nimmt die Homematic Software License (HMSL) 2.0 von eQ-3 an; der Eigentümer des Repositorys hat
+> dem zugestimmt. Bei einer neuen Fassung wird der Test rot, bis er sie gelesen und den Hash im Skript
+> erneuert hat.
 
 Die VM hat kein Funkmodul: Funkgeräte, Anlernen und Werte über Funk bleiben ein Test auf echter Hardware.
 
+<details>
+<summary>Was geprüft wird</summary>
+
+| Phase | prüft |
+|---|---|
+| `prepare` | Anmeldung, alles, was die App beim Start liest, Raum, Layout und Sprache anlegen |
+| `verify` | die Daten sind nach Neustart des Dienstes `addon-mui`, Update und Systemneustart noch da |
+| `levels` | Rechte der Stufen *configure* und *operate*, Heizgruppe, Wert setzen und lesen, Einstellung ändern |
+| `showcase` | Räume mit Heizgruppen für die Screenshots |
+| `fresh` | nach Deinstallieren sind Layout und Sprache weg, der Raum in openccu-lite bleibt |
+| `logout` | Abmelden in openccu-lite schließt die Verbindung |
+
+Die Schritte im Einzelnen stehen in `go-server/litevm/litevm_test.go`. Außerdem:
+
+- `scripts/lite-vm-browser.mjs` öffnet die App in Chrome wie openccu-lites Rahmen, ohne Konsolenfehler und
+  fehlgeschlagene Anfragen, und macht Screenshots.
+- `/addons/mui/` leitet ohne Sitzung zur Anmeldung um.
+- openccu-lites Backup enthält `mui-lite.json`, `mui-tiles.json` und die Sprachprofile.
+- Das Journal des Add-ons hat keine Schreibfehler (`EACCES`, `EROFS`, *permission denied*) und keinen Panic.
+
+</details>
+
+**Wenn er scheitert:** Das Skript schreibt eine Diagnose ins Log des Jobs. Serial-Log, Journal, Antworten,
+Screenshots und die Dateiliste des Backups liegen im Artefakt `lite-vm-logs` (lokal in `lite-vm-out`), die
+Dauer je Schritt in der Zusammenfassung.
+
 ## Screenshot-Vergleich
 
-`bun run test:visual` · Baselines erneuern: `bun run test:visual:update`
+Er vergleicht die wichtigsten Ansichten auf Handy und Tablet (hoch, quer), hell und dunkel, mit den Bildern
+unter `e2e/visual.spec.ts-snapshots`. Weil Schriften je Rechner anders aussehen, läuft er nur mit `VISUAL=1`,
+in der CI (Check *Screenshots*) im Image `mcr.microsoft.com/playwright`.
 
-Zwölf Ansichten (Räume, Gewerke, Kacheln aller Art, Anmeldung, Meldungen, Menü) in drei Größen (Handy,
-Tablet hoch und quer), hell und dunkel, mit fester Uhrzeit und Sprache: 72 Bilder unter
-`e2e/visual.spec.ts-snapshots`. Weil Schriften auf jedem Rechner etwas anders gerendert werden, laufen sie
-nur mit `VISUAL=1`, in der CI (Check *Screenshots*) im Docker-Image `mcr.microsoft.com/playwright`, aus dem
-auch die Baselines stammen. Nach einer gewollten Änderung der Darstellung erneuert der Workflow *Update
-screenshots* (Actions, manuell, auf dem Branch des Pull Requests) die Baselines im selben Image und committet
-sie. Lokal geht das mit Docker:
+**Nach einer gewollten Änderung:** Actions → *Update screenshots* auf dem Branch des Pull Requests starten
+(er committet die neuen Bilder; danach selbst noch einmal pushen, damit die Checks laufen). Lokal mit Docker:
 
 ```bash
 docker run --rm --ipc=host -v "$PWD":/work -w /work -e VISUAL=1 \
@@ -244,56 +168,55 @@ docker run --rm --ipc=host -v "$PWD":/work -w /work -e VISUAL=1 \
   sh -c 'npm install --global "bun@$(grep -oE "\"bun@[0-9.]+" package.json | cut -d@ -f2)" && bun --bun playwright test visual -u'
 ```
 
-Das Image bringt kein Bun mit; wie in der CI kommt es über npm dazu.
+Das Image bringt kein Bun mit, daher das `npm install`.
 
-Damit jeder Lauf dasselbe Bild liefert, wartet der Test, bis die App keine Anfragen mehr stellt und die Seite
-ihre Höhe behält, und nimmt die ganze Seite in einem passend hohen Fenster auf statt mit `fullPage`. Nur *Alle
-Geräte* lässt 500 abweichende Pixel zu: Das Leuchten der vielen aktiven Kacheln kommt bei jedem Lauf etwas
-anders heraus.
+**Bilder der Dokumentation** (derselbe Workflow kann sie erneuern):
 
-Die Bilder der Dokumentation (`docs/screenshot-*.png`) nimmt `bun run docs:screenshots` neu auf: die
-Kacheln aus dem Mock (`e2e/docs-screenshots.spec.ts`), die Einrichten-Seiten aus der Fake-CCU
-(`e2e-stack/docs-screenshots.spec.ts`). Derselbe Workflow kann auch sie erneuern.
-
-Die bewegten Bilder der Kacheln in [Geräteunterstützung](geraete.md#eigene-kacheln) (`docs/kacheln/*.webp`)
-nimmt `bun run docs:tiles` auf (`e2e/docs-tiles.spec.ts`, braucht `ffmpeg` mit libwebp): Jede Kachel des
-Mocks spielt eine kurze Szene, in der der Mock Meldungen der CCU schickt (ein Fenster kippt und öffnet, der
-Rauchmelder schlägt an). Chromiums Screencast liefert jedes gemalte Bild mit seiner Zeit, ffmpeg macht daraus
-eine animierte WebP mit 15 Bildern pro Sekunde. Eine Animation kommt nie zweimal gleich heraus, deshalb hat
-der Workflow dafür eine eigene Auswahl `tiles`.
+- `docs/screenshot-*.png`: `bun run docs:screenshots` (`e2e/docs-screenshots.spec.ts` mit Mock,
+  `e2e-stack/docs-screenshots.spec.ts` mit Fake-CCU)
+- `docs/kacheln/*.webp`, die bewegten Kacheln in [Geräteunterstützung](geraete.md#eigene-kacheln):
+  `bun run docs:tiles` (`e2e/docs-tiles.spec.ts`, braucht `ffmpeg` mit libwebp). Sie ändern sich bei jedem
+  Lauf, daher hat der Workflow dafür die eigene Auswahl `tiles`.
 
 ## CI
 
-| Workflow | Auslöser | Schritte |
+| Workflow | läuft bei | macht |
 |---|---|---|
-| `build.yml` | Push und Pull Request auf `main` | Protokolltypen aktuell (`generate:protocol` + `git diff --exit-code`), Unit-Tests, Build mit Typprüfung (`vite build && tsc`), Go-Build für ARM und x86 und für openccu-lite (aarch64, x86_64), die `tar.gz`-Archive mit `.sha256` als Artefakt `addon` |
-| `go-unit-tests.yml` | Push und Pull Request auf `main` | `go vet`, `gofmt`, `staticcheck` und `go test ./...` mit Coverage-Bericht als Artefakt, dasselbe mit `-tags lite` für openccu-lite |
-| `playwright-e2e.yml` | Push und Pull Request auf `main` | Im Docker-Image `mcr.microsoft.com/playwright` (Version aus der `bun.lock`, kein Browser-Download, Bun über `npm install --global` in der Version aus `packageManager`, geprüft mit `scripts/test/ci-bun-version.sh`): E2E mit Mock inkl. Anmeldung (4 Worker, mit Frontend-Coverage), Screenshot-Vergleich und E2E gegen den Stack auf drei Runnern (`--shard`), Berichte als Artefakte |
-| `lite-vm.yml` | Pull Request, der den Lite-Teil ändert; montags gegen das neueste openccu-lite; von Hand (mit wählbarem openccu-lite-Release); vor jeder Release gegen das in `release.yml` festgelegte openccu-lite (zurzeit 3.0.1; ein neueres schlägt Renovate als Pull Request vor, `.github/renovate.json5`), damit ein neues openccu-lite keine Release aufhält | Paket bauen, openccu-lite-Image laden (zwischengespeichert je Release), in QEMU mit KVM booten, installieren, `scripts/lite-vm-test.sh`; Dauer je Schritt in der Zusammenfassung, Logs als Artefakt |
-| `release.yml` | Tag `vX.Y.Z` | Die vier Workflows oben, dann die Release mit den Archiven und erzeugten Notizen; Go- und Playwright-Tests entfallen, wenn `main` sie für diesen Code schon bestanden hat |
-| `bump.yml` | von Hand | Version erhöhen, Tag `vX.Y.Z` anlegen und `release.yml` darauf starten |
+| `build.yml` | Push und PR auf `main` | Biome, Protokolltypen aktuell, Typprüfung, Unit-Tests, Build; Archive mit `.sha256` als Artefakt `addon` |
+| `go-unit-tests.yml` | Push und PR auf `main` | `go vet`, `gofmt`, `staticcheck` und Tests, jeweils auch mit `-tags lite`; Coverage als Artefakt |
+| `playwright-e2e.yml` | Push und PR auf `main` | E2E mit Mock (mit Coverage), Stack auf drei Runnern, Screenshot-Vergleich, Update aus der App |
+| `lite-vm.yml` | PR am Lite-Teil, montags (neuestes openccu-lite), von Hand | die [openccu-lite-VM](#auf-einer-openccu-lite-vm) |
+| `release.yml` | Tag `vX.Y.Z` | die vier oben, dann die [Release](entwicklung.md#release) |
+| `bump.yml` | von Hand | Version erhöhen, taggen, `release.yml` starten |
 
-Ein Pull Request wird erst gemergt, wenn alle Prüfungen grün sind.
+- Ein Pull Request wird erst gemergt, wenn alles grün ist.
+- Bei einer Release entfallen Go- und Playwright-Tests, wenn `main` sie für diesen Code schon bestanden hat.
+- `release.yml` testet gegen ein festgelegtes openccu-lite, damit ein neues keine Release aufhält; Renovate
+  schlägt Updates vor (`.github/renovate.json5`).
 
 ## Selbst laufen lassen
 
 ```bash
 bun run test              # Vitest
-bun run typecheck         # TypeScript
 bun run test:go           # Go
 cd go-server && go test -tags lite ./...   # Go für openccu-lite
 bun run test:e2e          # Playwright mit Mock (startet Vite selbst)
 bun run test:stack        # Playwright gegen Go-Server + Fake-CCU
+bun run test:update       # Update des Add-ons aus der App
 bun run test:visual       # Screenshot-Vergleich
-scripts/lite-vm-test.sh <openccu-lite-x86_64-ova-*.zip> mui-*-x86_64-lite.tar.gz   # auf einer openccu-lite-VM
+bun run test:visual:update # seine Bilder erneuern
 ```
 
-Playwright braucht einmal `bun run test:e2e:install` für Chromium.
+Playwright braucht einmal [Chromium](entwicklung.md#voraussetzungen), die VM
+[ihr eigenes Skript](#auf-einer-openccu-lite-vm).
 
-Alle Playwright-Läufe starten den Testrunner unter Bun (`bun --bun playwright test`, so auch in den Skripten
-und der CI), Node.js ist dafür nicht nötig. Unter Bun lässt Playwright seinen eigenen Loader weg und lädt
-Testdateien eines CommonJS-Pakets so, dass Bun sie als JavaScript liest: Typ-Syntax wie `import type` oder
-`as` bricht dann das Laden ab. Deshalb erklären `e2e/package.json`, `e2e-stack/package.json` und
-`e2e-update/package.json` die Tests zu ES-Modulen, die Bun selbst übersetzt. Für das ganze Repository geht
-das nicht: Vite 8 behandelt in einem `"type": "module"`-Paket den Default-Import von CommonJS-Paketen anders,
-`useWebSocket` aus `react-use-websocket` wäre dann keine Funktion mehr.
+<details>
+<summary>Warum Playwright unter Bun läuft und die Testordner ES-Module sind</summary>
+
+Alle Läufe starten mit `bun --bun playwright test`, Node.js ist nicht nötig. Dabei liest Bun Testdateien
+eines CommonJS-Pakets als JavaScript, und Typ-Syntax (`import type`, `as`) bricht das Laden ab. Deshalb
+erklären `e2e/package.json`, `e2e-stack/package.json` und `e2e-update/package.json` die Tests zu ES-Modulen.
+Nicht fürs ganze Repository: Mit `"type": "module"` wäre `useWebSocket` aus `react-use-websocket` unter
+Vite 8 keine Funktion mehr.
+
+</details>
