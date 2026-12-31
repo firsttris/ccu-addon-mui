@@ -1,3 +1,8 @@
+---
+description: >-
+  Wie MUI aufgebaut ist: React-App und Go-Server auf der CCU, eine WebSocket-Verbindung dazwischen und die Schnittstellen der Zentrale.
+---
+
 # Architektur
 
 Das Add-on besteht aus zwei Teilen, die beide auf der CCU laufen: einer **App** im Browser (React) und
@@ -21,7 +26,7 @@ flowchart LR
     W["WebUI<br/>JSON-RPC, CGIs"]
   end
   App -- "HTTPS: App-Dateien<br/>/addons/mui" --> L
-  App <-- "WebSocket /ws/mui" --> L
+  App <-- "WebSocket /addons/mui/ws" --> L
   L <-- Proxy --> S
   S -- "HM-Script" --> R
   S -- "XML-RPC" --> RF
@@ -32,116 +37,105 @@ flowchart LR
   IP -- "Events an :9098" --> S
 ```
 
-- **lighttpd**, der Webserver der CCU, liefert die App aus (`/addons/mui/…`) und leitet `/ws/mui` an den
-  Go-Server weiter. Die Skripte und Styles (`/addons/mui/assets/`) liegen nur gzip-gepackt auf der CCU
-  (`scripts/compress-assets.mjs`, 5,1 MB → 0,6 MB); lighttpd hat kein Kompressionsmodul, deshalb leitet es
-  auch diesen Pfad an den Go-Server, der die Dateien unverändert mit `Content-Encoding: gzip` schickt
-  (`pkg/websocket/assets.go`). Damit gelten für das Add-on dieselbe Adresse, dasselbe Zertifikat und dieselbe Firewall
-  wie für die WebUI.
-- Der **Go-Server** lauscht nur auf `127.0.0.1`, ist also von außen nicht direkt erreichbar. Er spricht mit
-  den Diensten der CCU über deren eigene Schnittstellen und meldet sich bei den Funkdiensten für Events an.
-- Die **App** hält eine WebSocket-Verbindung, über die Anfragen, Antworten und Live-Events laufen.
+- **lighttpd**, der Webserver der CCU, liefert die App aus (`/addons/mui/…`) und leitet den WebSocket
+  (`/addons/mui/ws`, als Rückfall `/ws/mui`) an den Go-Server weiter: dieselbe Adresse, dasselbe Zertifikat und dieselbe Firewall wie bei der WebUI.
+- Die Skripte und Styles (`/addons/mui/assets/`) liegen nur gzip-gepackt auf der CCU (5,1 MB → 0,6 MB). Weil
+  lighttpd kein Kompressionsmodul hat, liefert sie der Go-Server aus.
+- Der **Go-Server** ist nur über `127.0.0.1` erreichbar. Er spricht mit den Diensten der CCU und meldet sich
+  bei den Funkdiensten für Events an.
 
 ## Auf der CCU
 
 Die Archive `mui-<version>-arm-ccu3-raspi.tar.gz` und `mui-<version>-x86_64-pc.tar.gz` enthalten die gebaute
-App, das Server-Binary für ihre Architektur und vier Dateien, die die CCU für Add-ons erwartet:
+App, das Server-Binary für ihre Architektur und sechs Dateien, die die CCU für Add-ons erwartet:
 
 | Datei | Aufgabe |
 |---|---|
-| `update_script` | wird von der WebUI bei der Installation ausgeführt: kopiert nach `/usr/local/addons/mui`, legt den Link `/usr/local/etc/config/addons/www/mui` an, installiert Startskript und lighttpd-Konfiguration |
+| `update_script` | Installation durch die WebUI: kopiert nach `/usr/local/addons/mui`, legt den Link `/usr/local/etc/config/addons/www/mui` an, installiert Startskript und lighttpd-Konfiguration |
 | `rc.d/mui` | Startskript (start, stop, restart, info, uninstall); liest `mui.conf`, schreibt das Log, rotiert es ab 1 MB |
-| `lighttpd.conf` | `^/ws/mui` → Proxy auf `127.0.0.1:8089` mit WebSocket-Upgrade (bzw. den `WS_PORT` aus `mui.conf`, den `lighttpd-conf.sh` beim Installieren einsetzt), ebenso `/addons/mui/assets/` (die gzip-gepackten Skripte der App); unter `/addons/mui/` jede unbekannte URL auf `index.html` (Routing der App). Läuft der Server nicht, laden die Skripte nicht, und ein kleines Skript in `index.html` zeigt „MUI lässt sich nicht laden“ statt einer weißen Seite |
-| `lighttpd-conf.sh` | schreibt beim Installieren `lighttpd.conf` mit dem Port des Servers: dem Standard 8089 oder dem `WS_PORT` aus `mui.conf`, damit Weiterleitung und Server nach jedem Update zusammenpassen |
+| `lighttpd.conf` | leitet `/ws/mui`, `/addons/mui/ws` und `/addons/mui/assets/` an den Server, unbekannte URLs unter `/addons/mui/` an `index.html`. Läuft der Server nicht, zeigt `index.html` „MUI lässt sich nicht laden“ |
+| `lighttpd-conf.sh` | setzt beim Installieren den Port in `lighttpd.conf` ein: 8089 oder `WS_PORT` aus `mui.conf` |
 | `update-check.cgi` | meldet der WebUI die neueste Version auf GitHub |
-| `status.cgi` | sagt dem Hinweis in `index.html`, ob der Server läuft, und wenn nicht, die Zeile, mit der er abgebrochen ist (JSON, ohne Anmeldung, siehe [Sicherheit](sicherheit.md#netzwerk)) |
+| `status.cgi` | sagt `index.html`, ob der Server läuft, sonst die Zeile, mit der er abbrach (ohne Anmeldung, siehe [Sicherheit](sicherheit.md#netzwerk)) |
 
-Der Server ist ein **statisches Go-Binary** (`CGO_ENABLED=0`, `-ldflags="-s -w"`, rund 10 MB), für ARMv7 (CCU3 und Raspberry Pi) und amd64 (OpenCCU auf x86), je in einem eigenen Archiv. Er braucht
-keine Laufzeit und keine Bibliotheken der CCU und läuft daher unabhängig von der Firmware-Version (auf ARM). Welche Dateien er
-anlegt, steht in der [Installation](installation.md#dateien-auf-der-ccu).
+Der Server ist ein **statisches Go-Binary** (`CGO_ENABLED=0`, `-ldflags="-s -w"`, rund 10 MB) für ARMv7 (CCU3
+und Raspberry Pi) und amd64 (OpenCCU auf x86). Er braucht weder Laufzeit noch Bibliotheken der CCU und läuft
+daher unabhängig von der Firmware-Version (auf ARM). Seine Dateien: [Installation](installation.md#dateien-auf-der-ccu).
 
 ## Der Go-Server
 
 ```
 go-server/
-  main.go              Start: Konfiguration, Dienste verdrahten, Shutdown
-  pkg/websocket        WebSocket-Server, Dispatcher für 153 Nachrichtentypen, Rechte, Audit-Aufrufe,
-                       HTTP-Endpunkte für Backup, Upload und Logs
-  pkg/rega             ReGa: 55 HM-Script-Vorlagen (embed), Ausführen, Parsen, Validieren
-  pkg/ccurpc           XML-RPC-Client zu BidCos-RF, HmIP-RF, VirtualDevices; Cache für Beschreibungen
+  main*.go             Start: Konfiguration, Dienste verdrahten, Shutdown
+  pkg/websocket        WebSocket-Server, Dispatcher, Rechte, Audit-Aufrufe, HTTP-Endpunkte
+  pkg/rega             ReGa: HM-Script-Vorlagen (embed), Ausführen, Parsen, Validieren
+  pkg/occulite, home   openccu-lite statt ReGa; gemeinsames Hausmodell
+  pkg/ccurpc           XML-RPC-Client zu den Funkdiensten; Cache für Beschreibungen
   pkg/xmlrpc           XML-RPC-Server für die Events der CCU, Anmeldung und Überwachung
   pkg/subscriptions    welche Verbindung welche Kanäle sieht
   pkg/auth             Anmeldung über die WebUI, HMAC-Tokens, Sitzungen, Sperre
   pkg/audit            Protokoll jeder Änderung (JSON Lines)
-  pkg/backup           alles, was über die WebUI selbst läuft: Backup, Restore, Firmware, Add-ons,
-                       Werkseinstellungen, Admin-Aufrufe per JSON-RPC, Heizgruppen über den HMServer
+  pkg/backup           alles über die WebUI: Backup, Restore, Firmware, Add-ons, Werkseinstellungen,
+                       Admin-Aufrufe per JSON-RPC, Heizgruppen über den HMServer
   pkg/settings         Dateien in /etc/config: Netzwerk, Firewall, Zertifikat, LAN-Gateways, rega.conf …
   pkg/diagrams         eigene Diagramme: Definitionen, Aufzeichnung, Abfrage
   pkg/push             Web Push (RFC 8291/8292) nur mit der Standardbibliothek
   pkg/rules            Benachrichtigungsregeln ohne Programm (Push)
   pkg/devimages        Gerätebilder der WebUI (DEVDB.tcl) mit markiertem Kanal
-  pkg/sysinfo          Systeminformationen wie help.cgi: Hardware, Speicher, Last, Temperatur, Netzwerk
+  pkg/sysinfo          Systeminformationen wie help.cgi
   pkg/tiles            Kachel-Layouts, Kachelart und Kachelname je Kanal (mui-tiles.json)
-  pkg/addons, logs, heatinggroups, config, logger, types
+  pkg/addons, selfupdate, logs, heatinggroups, config, logger, types, atomicfile, latin1
   pkg/fakeccu          eine nachgebaute CCU für Tests und Entwicklung
   cmd/fakeccu          startet die Fake-CCU mit einer Fixture
   cmd/ccu-export       liest eine echte CCU aus und schreibt eine Fixture
 ```
 
-21.944 Zeilen Go, dazu 8.607 Zeilen Tests. Abhängigkeiten: `gorilla/websocket`, `kolo/xmlrpc` und für
-ISO-8859-1 `go-charset` bzw. `x/text`, mehr nicht.
+Abhängigkeiten: nur `gorilla/websocket`, `kolo/xmlrpc` und für ISO-8859-1 `go-charset` bzw. `x/text`.
 
-**Startablauf** (`main.go`): Konfiguration aus Umgebungsvariablen laden, ReGa-Client und WebSocket-Server
-anlegen, Anmeldung (`AUTH_MODE=ccu`, ohne Schlüssel startet der Server nicht), Audit, Backup, XML-RPC-Client,
-Einstellungen, Push und Diagramme einhängen, den Event-Server starten und bei BidCos-RF und HmIP-RF anmelden.
-Beim Beenden meldet er sich wieder ab.
+**Startablauf** (`main.go`): Konfiguration aus Umgebungsvariablen, WebSocket-Server, Anmeldung
+(`AUTH_MODE=ccu`, ohne Schlüssel startet er nicht), Dienste einhängen, Event-Server starten und bei den
+Funkdiensten anmelden. Beim Beenden meldet er sich wieder ab.
 
 ## Zwei Plattformen
 
 Aus demselben Code entstehen zwei Server: `go build` für CCU3 und OpenCCU, `go build -tags lite` für
-[openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite), das keine ReGa und keine WebUI hat. Was sich
-unterscheidet, liegt hinter Schnittstellen: das Hausmodell (Räume, Gewerke, Kanäle, Namen, Favoriten,
-Servicemeldungen) hinter `home.Source` mit der ReGa (`pkg/rega`) bzw. occulites APIs (`pkg/occulite`), die
-Heizgruppen hinter `GroupService`, die Anmeldung hinter dem Gate von openccu-lite. Was nur eine CCU hat,
-verteilt `dispatch_ccu.go`, und die Dateien dafür bauen nur ins CCU-Paket. Auf openccu-lite kommen die
-Events statt über einen Callback-Server über occulites Event-Stream, der Verpasstes nachholt, und die Werte
-beim Start aus dessen Zustandsspeicher; die Funkdienste erreicht der Server über occulites `lite-rpc`, mit
-der Sitzung des Nutzers, der etwas ändert. Die App ist für beide gleich; der Server sagt ihr bei der Anmeldung,
-was es gibt.
+[openccu-lite](https://git.openccu-lite.de/openccu-lite/openccu-lite), das keine ReGa und keine WebUI hat. Die
+App ist dieselbe; der Server sagt ihr bei der Anmeldung, was es gibt.
+
+| | CCU | openccu-lite |
+|---|---|---|
+| Hausmodell (Räume, Gewerke, Kanäle, Namen, Favoriten, Servicemeldungen), Interface `home.Source` | ReGa (`pkg/rega`) | occulites APIs (`pkg/occulite`) |
+| Heizgruppen (`GroupService`) | HMServer | occulite |
+| Anmeldung | CCU-Benutzer | Gate von openccu-lite |
+| Events | Callback-Server | Event-Stream, holt Verpasstes nach; Startwerte aus dem Zustandsspeicher |
+| Funkdienste | direkt | `lite-rpc`, mit der Sitzung des Nutzers, der etwas ändert |
+
+Was nur eine CCU hat, verteilt `dispatch_ccu.go`. Dieser Code steht in Dateien mit `//go:build !lite` und baut nur ins
+CCU-Paket.
 
 ## Schnittstellen der CCU
 
-Das Add-on verwendet ausschließlich die Schnittstellen, die auch die WebUI benutzt. Welche Funktion welche
-Schnittstelle nimmt, folgt den Quellen der WebUI in OpenCCU.
+Das Add-on verwendet nur die Schnittstellen, die auch die WebUI benutzt, nach deren Quellen in OpenCCU.
 
 ### ReGa (HM-Script)
 
 Die Logikschicht der CCU kennt Räume, Gewerke, Kanäle mit Namen, Systemvariablen, Programme, Favoriten,
 Benutzer und das Systemprotokoll. Der Server schickt ihr HM-Script per `POST /rega.exe`:
 
-- **55 Vorlagen** in `pkg/rega/scripts/*.tcl` (die Endung ist historisch, Inhalt ist HM-Script), ins Binary
-  eingebettet. Platzhalter wie `{{ADDRESS}}` werden ersetzt.
-- Die Skripte geben **tabulatorgetrennte Zeilen** aus, das JSON baut Go. So muss im Skript nichts maskiert
-  werden.
-- **Abbruch erkennen**: Bei einem Laufzeitfehler bricht ReGa das Skript ab und antwortet trotzdem mit 200 und
-  dem, was bis dahin geschrieben war. Skripte, deren Ausgabe vollständig sein muss (schreibgeschützte Kanäle,
-  Systemprotokoll), laufen über `ExecuteComplete`: Fehlt die angehängte Endmarke, ist das ein Fehler statt
-  einer kurzen oder leeren Liste.
-- **Keine Funktionen der WebUI-Seiten**: Was die WebUI nur in ihren Seiten aufruft, etwa
-  `web.webGetValueFromList` in `functions.fn::WriteDPText`, meiden die Skripte; sie lesen solche Werte selbst
-  (Enum-Texte per `ValueList().StrValueByIndex(";", n)`). Das Systemprotokoll brach daran ab und erschien leer.
-- **Ablehnen statt maskieren**: HM-Script hat keine verlässlichen Escapes. Bezeichner müssen
-  `^[a-zA-Z0-9_:.-]+$` entsprechen, IDs sind Zahlen, Namen dürfen keine Anführungszeichen, Backslashes oder
-  Zeilenumbrüche enthalten. Alles andere lehnt der Server ab, bevor ein Skript entsteht.
-- **Werte schreiben** läuft über ReGa (`State()`), wie in der WebUI, auch an ein Gerät, das als nicht
-  erreichbar gilt (bei HmIP-Batteriegeräten ist `UNREACH` oft veraltet). Das Skript meldet den alten Wert
-  fürs Audit-Log.
-- Eigene Daten wie das Kachel-Layout, die Kachelart und den Kachelnamen am Kanal legt das Add-on **nicht** in ReGa ab,
-  sondern in eigenen Dateien unter `/usr/local/etc/config` (`pkg/tiles`, `mui-tiles.json`), atomar
-  geschrieben. ReGa schreibt sein Objektmodell nur alle paar Minuten auf den Flash und beim Beenden gar
-  nicht (`rega.conf`: `CheckModifiedCycle`, `AutoSaveDOMOnExit=0`); ein Neustart kurz nach dem Anordnen,
-  etwa beim Installieren eines Add-ons über die WebUI der CCU3, verlor so das Layout. Die Dateien gehören
-  trotzdem zur CCU, landen im Backup und gelten auf allen Geräten.
+- **55 Vorlagen** in `pkg/rega/scripts/*.tcl` (die Endung ist historisch), ins Binary eingebettet;
+  Platzhalter wie `{{ADDRESS}}` werden ersetzt.
+- Die Skripte geben **tabulatorgetrennte Zeilen** aus, das JSON baut Go. So ist nichts zu maskieren.
+- **Abbruch erkennen**: Bei einem Laufzeitfehler bricht ReGa ab und antwortet trotzdem mit 200. Skripte, deren Ausgabe
+  vollständig sein muss, laufen über `ExecuteComplete`, das ohne Endmarke einen Fehler meldet.
+- **Keine Funktionen der WebUI-Seiten** (etwa `web.webGetValueFromList` in `functions.fn::WriteDPText`): Die
+  Skripte lesen solche Werte selbst (`ValueList().StrValueByIndex(";", n)`).
+- **Ablehnen statt maskieren**: HM-Script hat keine verlässlichen Escapes, siehe
+  [Eingaben](sicherheit.md#eingaben).
+- **Werte schreiben** läuft über `State()`, wie in der WebUI, auch an ein als nicht erreichbar gemeldetes
+  Gerät (bei HmIP-Batteriegeräten ist `UNREACH` oft veraltet).
+- **Eigene Daten** (Kachel-Layout, -art, -name) liegen **nicht** in ReGa, sondern in `mui-tiles.json` unter
+  `/usr/local/etc/config`: ReGa schreibt nur alle paar Minuten auf den Flash (`rega.conf`:
+  `CheckModifiedCycle`, `AutoSaveDOMOnExit=0`), ein Neustart verlor so das Layout. Die Datei landet im Backup.
 
 ### XML-RPC zu den Funkdiensten
 
@@ -152,37 +146,31 @@ Benutzer und das Systemprotokoll. Der Server schickt ihr HM-Script per `POST /re
 | VirtualDevices | 39292 (9292) | Heizgruppen und virtuelle Geräte |
 | BidCos-Wired (hs485d) | 32000 (2000) | wie BidCos-RF für HMW-Geräte am RS485-Bus, dazu die Gerätesuche; nur mit Wired-Gateway, dann trägt `hs485dLoader` es in `InterfacesList.xml` ein |
 
-Die Ports 2001, 2010, 9292 und 8181 sind Weiterleitungen von lighttpd an die Dienste (`webui_remoteapi.conf`),
-je nach Einstellung mit Authentifizierung. Auf der CCU spricht der Server die Dienste direkt an, wie ReGa
-selbst: Die Ports liest er aus `/etc/config/InterfacesList.xml`, ReGa erreicht er auf 8183. Das spart den
-Umweg und funktioniert unabhängig von lighttpd und der Authentifizierung der Fernzugriffs-Ports.
+Die Ports 2001, 2010, 9292 und 8181 sind Weiterleitungen von lighttpd (`webui_remoteapi.conf`), je nach
+Einstellung mit Authentifizierung. Der Server spricht die Dienste wie ReGa direkt an (Ports aus
+`/etc/config/InterfacesList.xml`, ReGa auf 8183), unabhängig davon.
 
-Gerätebeschreibungen und Paramset-Beschreibungen ändern sich nur mit der Firmware. Der Server cacht sie je
-Schnittstelle, Gerätetyp, Kanaltyp, Firmware und Paramset und verwirft den Cache, wenn die CCU
-`updateDevice` oder `deleteDevices` meldet. Beim Schreiben eines Paramsets prüft er jeden Wert gegen die
-Beschreibung (bekannt, schreibbar, im Bereich) und wandelt JSON-Zahlen in den richtigen Typ.
+Beschreibungen von Geräten und Paramsets cacht er je Schnittstelle, Gerätetyp, Kanaltyp, Firmware und
+Paramset, bis die CCU `updateDevice` oder `deleteDevices` meldet. Geschriebene Werte prüft er
+[dagegen](sicherheit.md#eingaben) und wandelt JSON-Zahlen in den richtigen Typ.
 
 ### Events
 
-Der Server ist selbst ein XML-RPC-Server auf Port 9098 (nicht 9099 und beim WebSocket nicht 8088: dort lauscht der Mediola NEO Server, den OpenCCU mitbringt, `libfirewall.tcl`; wer beim Start zuerst kommt, bekommt die Ports, #224) und meldet sich mit `init` bei rfd und crRFD an, mit
-Wired-Gateway auch bei hs485d.
-Ab dann schickt die CCU jede Wertänderung als `event` (meist gebündelt in `system.multicall`).
+Der Server ist selbst ein XML-RPC-Server auf Port 9098 (nicht 9099, der WebSocket nicht 8088: dort lauscht
+der Mediola NEO Server von OpenCCU, #224) und meldet sich mit `init` bei rfd und crRFD an, mit Wired-Gateway
+auch bei hs485d. Die CCU schickt jede Wertänderung als `event` (meist gebündelt in `system.multicall`).
 
-- Kommt eine Minute lang nichts, schickt der Server `ping`. Die Dienste antworten darauf mit einem
-  `PONG`-Event. Bleibt es 15 Sekunden aus, hat der Dienst die Anmeldung vergessen (z. B. nach einem Neustart),
-  und der Server meldet sich neu an. Eine verlorene Anmeldung fällt so nach gut einer Minute auf.
-  Schlägt die Anmeldung fehl, versucht er es mit wachsendem Abstand (5 s bis 5 min) weiter.
-- Was die Geräte bis zur neuen Anmeldung melden, kommt nicht als Event an. Danach liest der Server deshalb
-  die Werte der Regeln neu und schickt den Apps `resync`, die ihre Listen neu laden: einmal für alle Dienste,
-  die sich gerade neu anmelden, und höchstens alle 5 Minuten (`resync.go`). Auf openccu-lite passiert dasselbe,
-  wenn der Event-Stream abreißt.
-- Jedes Event geht an die Diagramm-Aufzeichnung und an alle Verbindungen, die den Kanal abonniert haben.
-- Die Reihenfolge bleibt erhalten, weil der Handler synchron arbeitet.
+- Nach einer Minute Stille schickt der Server `ping`. Bleibt das `PONG` 15 Sekunden aus (z. B. nach einem
+  Neustart des Dienstes), meldet er sich neu an; schlägt das fehl, mit wachsendem Abstand (5 s bis 5 min).
+- Was bis dahin passiert ist, kommt nicht als Event. Deshalb liest er danach die Werte der Regeln neu und
+  schickt `resync`: einmal für alle Dienste und höchstens alle 5 Minuten (`resync.go`). Auf openccu-lite
+  ebenso, wenn der Event-Stream abreißt.
+- Jedes Event geht an die Diagramm-Aufzeichnung und an die Verbindungen, die den Kanal abonniert haben, in
+  der Reihenfolge des Eintreffens.
 
 ### JSON-RPC und Seiten der WebUI
 
-Manche Funktionen bietet die CCU nur in der WebUI an. Dafür hält der Server eine WebUI-Sitzung des
-Benutzers:
+Für Funktionen, die die CCU nur in der WebUI anbietet, hält der Server eine WebUI-Sitzung des Benutzers:
 
 - **Anmeldung prüfen**: `Session.login` und sofort `Session.logout` (die CCU erlaubt nur wenige Sitzungen).
 - **Admin-Aufrufe** über `/api/homematic.cgi`: Sicherheitsstufe, SSH, Authentifizierung, HTTPS-Umleitung,
@@ -201,10 +189,14 @@ Benutzers:
 
 ### Dateien und Befehle
 
-Was die WebUI über eigene Tcl-Skripte erledigt, macht der Server direkt und auf dieselbe Weise: Uhr und
-Zeitzone (`date`, `hwclock`, `updateTZ.sh`, `time.conf`, `ntpclient`), Netzwerk (`netconfig`), Syslog
-(`/etc/config/syslog`, `monit restart syslogd`), Zertifikat (`server.pem`), Sitzungs-Timeout (`rega.conf`),
-Neustart, Herunterfahren und abgesicherter Modus (nach `SaveSystem` in ReGa; für den abgesicherten Modus zusätzlich `/etc/config/safemode` wie `safemode/enter.tcl`), Zusatzsoftware über deren rc.d-Skripte.
+Was die WebUI über eigene Tcl-Skripte erledigt, macht der Server direkt und auf dieselbe Weise:
+
+- Uhr und Zeitzone: `date`, `hwclock`, `updateTZ.sh`, `time.conf`, `ntpclient`
+- Netzwerk (`netconfig`), Syslog (`/etc/config/syslog`, `monit restart syslogd`)
+- Zertifikat (`server.pem`), Sitzungs-Timeout (`rega.conf`)
+- Neustart, Herunterfahren und abgesicherter Modus, nach `SaveSystem` in ReGa (abgesichert zusätzlich
+  `/etc/config/safemode` wie `safemode/enter.tcl`)
+- Zusatzsoftware über deren rc.d-Skripte
 
 ## Die App
 
@@ -220,13 +212,10 @@ Neustart, Herunterfahren und abgesicherter Modus (nach `SaveSystem` in ReGa; fü
 | PWA | vite-plugin-pwa (Workbox), Push über einen eigenen Service-Worker-Teil |
 | Build | Vite; das Plugin von Redact lenkt die Importe von `react` und `react-dom` um |
 
-28.817 Zeilen TypeScript ohne Tests und generierten Code.
-
 ```
 src/
-  routes/       URLs (/, /room/:id, /trade/:id, /favorite/:id, /devices, /diagrams, /programs,
-                /program/:id, /sysvars, /history, /virtual-keys, /setup/…, /device/:interface/:address)
-  views/        Seiten: Dashboard, Räume, Favoriten, Diagramme, Programme, Einrichten (37 Dateien)
+  routes/       eine Datei je URL
+  views/        Seiten: Dashboard, Räume, Favoriten, Diagramme, Programme, Einrichten
   controls/     Kacheln je Kanaltyp, registry.ts, generische Kachel und Einstellungen,
                 Verknüpfungsvorlagen, Wochenprogramme
   components/   Kopfzeile, Meldungen, Dialoge, Gesten; ui/ mit den shadcn-Komponenten
@@ -247,62 +236,43 @@ flowchart TB
   V -- "useSetDataPoint: optimistisch,<br/>Rücknahme bei Fehler" --> WS
 ```
 
-- **Eine Verbindung**: `useWebsocket` öffnet `ws(s)://<host>/ws/mui`, meldet sich mit dem gespeicherten
-  Token an und verbindet sich bei Abbruch alle 3 Sekunden neu. Stirbt die Verbindung lautlos
-  (Handy schläft ein oder wechselt das Netz), merkt sie das am ausbleibenden `heartbeat` des Servers und
-  verbindet sich nach 15 Sekunden neu, beim Zurückkehren in die App sofort (`useHeartbeat`). `request()` vergibt eine `requestId` und
-  löst das Promise auf, wenn die Antwort mit derselben ID kommt (Timeout 20 s). Anfragen vor der Anmeldung
-  werden gepuffert; Befehle wie Schalten werden nie gepuffert, damit ein Licht nicht Minuten später angeht.
-- **Abos**: Jede Ansicht abonniert die Adressen der Kanäle, die sie zeigt. Nach jedem Neuverbinden schickt
-  die App das Abo erneut und lädt alle Daten neu.
-- **Events** schreibt die App direkt in die gecachten Kanallisten. Nur der geänderte Kanal bekommt ein
-  neues Objekt, alle anderen Kacheln rendern nicht neu. Ändert sich ein Wartungswert (`UNREACH`, `LOW_BAT`,
-  `CONFIG_PENDING` …), lädt sie zusätzlich die Geräteprobleme neu; die Servicemeldungen schickt der Server.
-- **Schalten** ist optimistisch: Die Kachel zeigt den neuen Zustand sofort. Lehnt die CCU ab, nimmt die App
-  ihn zurück, aber nur, wenn inzwischen kein Event einen neueren Wert gebracht hat.
-- **Systemvariablen** melden keine Events. Der Server liest sie alle 5 s, einmal für alle Apps, die sie
-  zeigen, und schickt die Liste nur bei einer Änderung (`sysvars`). Vorher fragte jede App selbst alle 10 s;
-  ReGa arbeitet Skripte nacheinander ab, mit mehreren Tablets bremste das WebUI und Programme.
-- **Alarme und Servicemeldungen** führt ReGa, und ReGa schickt keine Events (die kommen per XML-RPC nur von
-  den Interface-Prozessen, für Datenpunkte der Geräte). Der Server liest sie ebenfalls einmal für alle Apps
-  und schickt sie bei einer Änderung (`alarmMessages`, `serviceMessages`): Alarme alle 15 s, Servicemeldungen
-  kurz nach einem Event eines Wartungswerts (`UNREACH`, `LOW_BAT` …) und sonst alle 5 Minuten. Der
-  Push-Dienst nutzt dieselben Ergebnisse.
-- **Geräteprobleme** fragt die App alle 5 Minuten ab und nach einem Event eines Wartungswerts.
+- **Eine Verbindung**: `useWebsocket` meldet sich mit dem gespeicherten Token an und
+  [verbindet sich selbst neu](protokoll.md#verbindung), beim Zurückkehren in die App sofort (`useHeartbeat`).
+  `request()` löst das Promise auf, wenn die Antwort mit derselben `requestId` kommt. Vor der Anmeldung wird
+  gepuffert, aber nie ein Schaltbefehl, damit ein Licht nicht Minuten später angeht.
+- **Abos**: Jede Ansicht abonniert die Kanäle, die sie zeigt. Nach jedem Neuverbinden lädt die App alles neu.
+- **Events** schreibt die App in die gecachten Kanallisten; nur die Kachel des geänderten Kanals rendert neu.
+  Ein Wartungswert (`UNREACH`, `LOW_BAT`, `CONFIG_PENDING` …) lädt auch die Geräteprobleme neu (sonst alle 5
+  Minuten).
+- **Schalten** ist optimistisch. Lehnt die CCU ab, nimmt die App den Zustand zurück, wenn inzwischen kein
+  Event einen neueren brachte.
+- **Systemvariablen, Alarme, Servicemeldungen** führt ReGa ohne Events (XML-RPC kennt nur Datenpunkte). Der
+  Server [liest sie einmal für alle Apps](protokoll.md#abos-und-events), Alarme und Servicemeldungen auch für den
+  Push-Dienst: ReGa
+  arbeitet Skripte nacheinander ab, und mehrere selbst fragende Tablets bremsten WebUI und Programme.
 
 ### Kacheln
 
-`src/controls/registry.ts` ordnet Kanaltypen Kacheln und Abschnitten zu, eine Kachel je Kanal oder eine je
-Gerät (Taster, Energiezähler, Zutritt). Alles andere rendert `GenericControl` aus der Paramset-Beschreibung,
-die der Server liefert. Einstellungen baut `SettingsView` ebenfalls aus der Beschreibung: `settingKinds.ts`
-leitet aus Typ, Bereich, Einheit und Namen ab, ob ein Parameter Schalter, Segmente, Auswahl, Schieberegler,
-Stepper, Dauer, Uhrzeit oder Monat wird, und fasst zusammengehörige Paare (`*_VALUE`/`*_UNIT`,
-`*_FACTOR`/`*_BASE`) zu einem Feld zusammen. Das ist das Gegenstück zu den Easymodes der WebUI
-(`uiElements.tcl`, `options.tcl`).
+`src/controls/registry.ts` ordnet Kanaltypen Kacheln und Abschnitten zu, eine Kachel je Kanal oder je Gerät
+(Taster, Energiezähler, Zutritt). Alles andere rendert `GenericControl` aus der Paramset-Beschreibung.
 
-Lange Seiten bauen nur die ersten 40 Kacheln sofort. Für die übrigen steht eine leere Karte in etwa der
-richtigen Höhe da (`LazyTile`, Höhen in `sectionTilePx`), bis sie in die Nähe des Bildschirms kommt oder der
-Browser Zeit hat (`idleQueue.ts`). So reagiert *Alle Geräte* mit rund 250 Kacheln auch auf einem langsamen
-Handy, während die Seite entsteht (vorher stand sie dabei ein bis drei Sekunden still), und kurz darauf
-finden die Suche des Browsers und Screenreader jede Kachel. Zeigt die Adresse auf eine Kachel (`#tile-12`),
-entstehen alle sofort, damit die Seite dorthin scrollen kann.
+Auch die Einstellungen (`SettingsView`) entstehen aus der Beschreibung: `settingKinds.ts` wählt Schalter,
+Auswahl, Schieberegler, Dauer usw. und fasst Paare (`*_VALUE`/`*_UNIT`, `*_FACTOR`/`*_BASE`) zusammen, wie
+die Easymodes der WebUI (`uiElements.tcl`, `options.tcl`).
 
-Endlose Effekte (`fx-*` in `styles.css`) stehen still, solange ihre Kachel nicht im Bild ist
-(`useOnScreen.ts`): Läuft auch nur einer, zeichnet der Browser 60-mal in der Sekunde. Ein neuer endloser
-Effekt braucht deshalb `animation-play-state: var(--fx-play, running)`, eine Animation per Skript
-`useOnScreen`.
-
-Die Verknüpfungsvorlagen stammen direkt aus den Easymodes der WebUI: `scripts/import-link-profiles.mjs`
-liest `www/config/easymodes/*` aus OpenCCU-Base und schreibt `linkProfiles.json`. Die App lädt die Datei
-erst, wenn jemand eine Verknüpfung öffnet.
+- **Lange Seiten** bauen nur 40 Kacheln sofort, die übrigen erst in Bildschirmnähe oder wenn der Browser Zeit
+  hat (`LazyTile`, `idleQueue.ts`). Ein `#tile-12` in der Adresse baut alle.
+- **Endlose Effekte** (`fx-*` in `styles.css`) stehen außerhalb des Bildes still (`useOnScreen.ts`), sonst
+  zeichnet der Browser 60-mal je Sekunde. Ein neuer braucht `animation-play-state: var(--fx-play, running)`,
+  eine Animation per Skript `useOnScreen`.
+- **Verknüpfungsvorlagen**: `scripts/import-link-profiles.mjs` erzeugt `linkProfiles.json` aus
+  `www/config/easymodes/*` in OpenCCU-Base; die App lädt sie erst beim Öffnen einer Verknüpfung.
 
 ## Das Protokoll als Vertrag
 
-`protocol/schema.json` beschreibt jede Anfrage, jede Antwort und jedes Event als JSON-Schema. Daraus
-entstehen die TypeScript-Typen der App (`bun run generate:protocol`), sodass `request('putParamset', …)` die
-passenden Felder verlangt und die passende Antwort liefert. Auf der Go-Seite prüft der Integrationstest
-**jede** Nachricht, die der echte Server sendet, gegen das Schema. Ändert eine Seite das Protokoll, ohne das
-Schema anzupassen, schlägt die CI fehl. Details in [WebSocket-Protokoll](protokoll.md).
+`protocol/schema.json` beschreibt jede Anfrage, Antwort und jedes Event. Daraus entstehen die Typen der App,
+und die Tests prüfen jede Nachricht des Servers dagegen: Ändert eine Seite das Protokoll ohne das Schema,
+schlägt die CI fehl. Details: [WebSocket-Protokoll](protokoll.md#das-schema).
 
 ## Abläufe
 
@@ -332,12 +302,10 @@ sequenceDiagram
 ### Schalten
 
 1. Die Kachel zeigt den neuen Zustand und sendet `setDatapoint`.
-2. Der Server prüft die Rechte (Gäste dürfen nicht, Kanäle ohne *bedienbar* nur Administratoren), den Wert
-   und den Bezeichner.
-3. ReGa setzt den Wert, wie in der WebUI auch bei einem als nicht erreichbar gemeldeten Gerät, und meldet
-   den alten Wert.
-4. Audit-Eintrag, Antwort an die App. Bei Fehler (`FORBIDDEN`, `NOT_FOUND` …) nimmt die App die Änderung zurück.
-5. Das Gerät bestätigt, die CCU schickt das Event, alle anderen offenen Geräte sehen die Änderung.
+2. Der Server prüft [Rechte](sicherheit.md#rechte), Wert und Bezeichner.
+3. ReGa setzt den Wert und meldet den alten.
+4. Audit-Eintrag und Antwort; bei einem Fehler (`FORBIDDEN`, `NOT_FOUND` …) nimmt die App die Änderung zurück.
+5. Das Gerät bestätigt, die CCU schickt das Event, alle offenen Geräte sehen die Änderung.
 
 ### Geräteeinstellungen speichern
 
@@ -370,8 +338,7 @@ empfangen noch ReGa sicher ansprechen. Ein kleiner Server auf der CCU kann beide
 einer Stelle und verteilt Events an alle Geräte.
 
 **Warum Go?** Das erste Add-on lief auf Node.js und brachte dafür eine Laufzeit von 71 MB mit, abhängig von
-der GLIBC der Firmware. Go erzeugt ein einziges statisches Binary ohne Abhängigkeiten (rund 8,6 MB), das
-unabhängig von den Bibliotheken der Firmware läuft. Für das, was der Server tut (viele kleine Netzwerkaufrufe,
+der GLIBC der Firmware. Go erzeugt ein einziges statisches Binary ohne Abhängigkeiten. Für das, was der Server tut (viele kleine Netzwerkaufrufe,
 nebenläufige Verbindungen), ist Go wie gemacht.
 
 **Warum WebSocket?** Eine Verbindung für Anfragen und Events, ohne Polling, mit wenig Overhead pro Nachricht.
@@ -383,8 +350,7 @@ und der Code nennt die Quelldatei (z. B. „wie in der WebUI `door_opener.fn`“
 die WebUI, und Änderungen der CCU lassen sich nachvollziehen.
 
 **Warum zwei Tokens?** Ein Wandtablet soll dauerhaft angemeldet bleiben, aber wer es in der Hand hat, soll
-nicht die Firewall abschalten können. Deshalb gilt das normale Token ein Jahr und erlaubt nur, was der
-Benutzer auch in der WebUI darf; Einstellungen brauchen ein Admin-Token, das 8 Stunden gilt.
+nicht die Firewall abschalten können, deshalb die [zwei Tokens](sicherheit.md#tokens).
 
 **Warum eine Fake-CCU?** Fast jede Funktion ändert etwas an der Zentrale. Die Fake-CCU bildet ReGa, XML-RPC,
 die WebUI und den HMServer nach, sodass alle Abläufe End-to-End getestet werden können, ohne eine echte
@@ -408,29 +374,18 @@ es, indem man `redact()` aus `vite.config.mts` nimmt.
 ## Warum es schnell ist
 
 - **Push statt Polling**: Die WebUI ruft in jedem offenen Tab alle 3 Sekunden ein ReGa-Skript über alle
-  angezeigten Kanäle auf. Beim Add-on meldet die CCU Änderungen von selbst, und der Server verteilt sie nur an
-  die Verbindungen, die den Kanal anzeigen. ReGa wird für Gerätewerte nur beim Öffnen einer Ansicht gefragt.
-- **Keine Seiten vom Server**: Die WebUI lässt ReGa jede Seite als HTML erzeugen. Die App wechselt Seiten im
-  Browser und holt nur Daten.
-- **Wenig zu laden, und nur einmal**: 17 Dateien mit 355 KB (gzip-gepackt, 1,1 MB entpackt) bis zum fertigen
-  Dashboard statt 40 Dateien mit 3,1 MB, die die lighttpd der CCU ungepackt schickt. Danach kommt die App aus dem
-  Cache des Service Workers. Große Teile wie die Verknüpfungsvorlagen und die Seiten von *Einrichten* lädt sie
-  erst bei Bedarf.
-- **Ein kleiner Server**: Das Go-Binary hat 10 MB und braucht rund 15 MB RAM (14 MB mit allen CCU-Verbindungen,
-  16 MB mit 10 offenen Apps, gegen die Fake-CCU gemessen). Ein leerer HTTP-Server unter Node.js 22 braucht
-  allein 46 MB, die Laufzeit 118 MB auf dem Speicher.
-- **Caches, wo die CCU es erlaubt**: Gerätebeschreibungen ändern sich nur mit der Firmware und werden im Server
-  gehalten. Auf der App-Seite hält TanStack Query die Daten, sodass ein Zurück sofort da ist.
-- **Gezieltes Rendern**: Ein Event ändert genau ein Objekt im Cache; alle anderen Kacheln bleiben, wie sie sind.
+  angezeigten Kanäle auf. Hier meldet die CCU Änderungen selbst; ReGa wird für Gerätewerte nur beim Öffnen
+  einer Ansicht gefragt.
+- **Keine Seiten vom Server**: Die WebUI lässt ReGa jede Seite als HTML erzeugen, die App holt nur Daten.
+- **Wenig zu laden, und nur einmal**: 17 Dateien mit 355 KB (gzip-gepackt, 1,1 MB entpackt) bis zum
+  Dashboard statt 40 Dateien mit 3,1 MB, die die lighttpd der CCU ungepackt schickt. Danach kommt die App aus
+  dem Cache des Service Workers; Verknüpfungsvorlagen und *Einrichten* lädt sie erst bei Bedarf.
+- **Ein kleiner Server**: rund 15 MB RAM (14 MB mit allen CCU-Verbindungen, 16 MB mit 10 offenen Apps, gegen
+  die Fake-CCU gemessen). Ein leerer HTTP-Server unter Node.js 22 braucht allein 46 MB, die Laufzeit 118 MB
+  auf dem Speicher.
+- **Caches und gezieltes Rendern**: Gerätebeschreibungen hält der Server, Daten die App (Zurück ist sofort
+  da), und ein Event ändert genau ein Objekt im Cache.
 
 ## Codeumfang
 
-| | Zeilen |
-|---|---:|
-| Go-Server | 21.944 |
-| Go-Tests | 8.607 |
-| App (TypeScript, ohne Tests und generierten Code) | 28.817 |
-| Unit-Tests der App | 2.073 |
-| End-to-End-Tests | 4.496 |
-| Protokoll-Schema | 12.790 |
-| HM-Script-Vorlagen | 1.475 |
+Zeilenzahlen veralten mit jeder Änderung; `git ls-files '*.go' '*.ts' '*.tsx' | xargs wc -l` zählt sie.

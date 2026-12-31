@@ -9,6 +9,10 @@ conventions and how to add a message, a tile or a text, `architektur.md`
 for how app and server are built, `protokoll.md` for the messages between
 them, `tests.md` for the tests and the fake CCU.
 
+`docs/` is also the website (built by `website/`): as much as needed, as
+little as possible. Start page and overview exist in German and in
+`docs/en/`, changed together. Every Markdown change: skill `docs-review`.
+
 ## Reference implementation: OpenCCU
 
 Base every CCU feature on how the original WebUI does it, taken from the

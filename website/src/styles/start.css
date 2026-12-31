@@ -1,0 +1,58 @@
+/* What docs/index.md and docs/geraete.md need beyond @speicherstadt/docs */
+/* biome-ignore-all lint/style/noDescendingSpecificity: each block has its own elements, none overrides another */
+
+/* The screenshots are whole pages, most of them taller than wide: the feature rows show their top part at 16:10 */
+.showcase-feature .showcase-shot img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* Six cards: three columns on the desktop instead of a half-empty second row */
+@media screen and (min-width: 60em) {
+  .showcase-cards--sechs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The four phones side by side, two per row on a phone, without a card around each */
+.showcase-cards--handy {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.showcase-cards.showcase-cards--handy > div {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.showcase-cards--handy img {
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+}
+
+@media screen and (max-width: 44.99em) {
+  .showcase-cards--handy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The address in the closing section: as wide as the text; on a phone it wraps */
+.showcase-hero .expressive-code {
+  max-width: 40rem;
+  margin: 0 auto 1.4rem;
+  text-align: left;
+}
+
+/* The moving tiles of the device support: at their size in the app, even if the table wants the column narrow */
+.sl-markdown-content img[src*="kacheln/"] {
+  max-width: none;
+  border-radius: 14px;
+}
+
+/* Phone: the table scrolls instead of squeezing the text beside the tiles to a letter per line */
+.sl-markdown-content table:has(img[src*="kacheln/"]) td:last-child {
+  min-width: 16rem;
+}

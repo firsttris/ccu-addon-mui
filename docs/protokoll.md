@@ -1,33 +1,35 @@
+---
+description: >-
+  Die API von ccu-addon-mui: JSON-Nachrichten über WebSocket, Anmeldung, Abos und Events, Fehlercodes, Nachrichtentypen und HTTP-Endpunkte.
+---
+
 # API: WebSocket-Protokoll
 
-App und Server sprechen über eine WebSocket-Verbindung mit JSON-Nachrichten. Dieses Dokument beschreibt
-die Regeln und listet alle 153 Nachrichtentypen. Maßgeblich ist das Schema `protocol/schema.json`; daraus
-entstehen die Typen der App, und die Go-Tests prüfen jede Nachricht des Servers dagegen.
+App und Server tauschen JSON-Nachrichten über einen WebSocket aus. Maßgeblich ist
+[das Schema](#das-schema), zum [Ausprobieren](#ausprobieren) reicht `websocat`.
 
 ## Verbindung
 
-- **Endpunkt**: `ws://<CCU>/addons/mui/ws` bzw. `wss://` über HTTPS; `/ws/mui` geht weiterhin. lighttpd
-  leitet an den Server auf `127.0.0.1:8089` weiter. Auf openccu-lite gibt es nur den Pfad unter `/addons/`,
-  weil nur dort occulites Gate die Sitzung weitergibt.
+- **Endpunkt**: `ws://<CCU>/addons/mui/ws` bzw. `wss://` über HTTPS, weiterhin auch `/ws/mui`. Auf
+  openccu-lite nur unter `/addons/`, weil nur dort occulites Gate die Sitzung weitergibt. lighttpd leitet an
+  `127.0.0.1:8089` weiter.
+- **Rückfall**: Die installierte App versucht `/addons/mui/ws`, dann `/ws/mui`, bis eine Verbindung zustande
+  kam (etwa wenn das lighttpd der CCU die neue `mui.conf` noch nicht geladen hat).
 - **Origin**: Schickt der Browser einen `Origin`, muss sein Hostname zum `Host` (oder `X-Forwarded-Host`)
-  passen. Fremde Webseiten können sich also nicht verbinden. Ohne `Origin` (z. B. `websocat`) geht es.
-- **Größe**: höchstens 128 KiB je Nachricht. Die größte Nachricht ist ein `subscribe` mit allen Kanaladressen.
-- **Keepalive**: Ping alle 54 s, nach 60 s ohne Pong ist die Verbindung für den Server tot. Eine Webseite
-  sieht diese Pings nicht, deshalb schickt der Server zusätzlich beim Verbinden und dann alle 5 s `{"type": "heartbeat"}`, auch vor
-  der Anmeldung. Hört die App 15 s lang nichts, verbindet sie sich neu.
-- **Reihenfolge**: Der Server arbeitet die Nachrichten einer Verbindung nacheinander ab, nur lesende
-  Anfragen laufen parallel (bis zu 4 je Verbindung), damit eine langsame Liste das Schalten nicht aufhält.
-  Was lange dauert, läuft ganz nebenher, ohne einen dieser Plätze: Backup, Firmware-Downloads, Add-on-Update
-  und `checkSelfUpdate`. Die App fragt bei jedem Start, und eine langsame Antwort von GitHub (oder eine CCU
-  ohne Internet, die auf den Timeout wartet) hielte sonst alles auf, was danach kommt; fragt die App nach
-  ihren 30 s erneut, warten die Prüfungen aufeinander und belegten bald alle Plätze.
-  Der Sendepuffer fasst 1024 Nachrichten; ist er voll, verwirft der Server und schreibt es ins Log.
-- **App-Seite**: Timeout je Anfrage 20 s (Backup länger), Neuverbinden alle 3 s ohne Begrenzung.
+  passen. Ohne `Origin` (z. B. `websocat`) geht es.
+- **Größe**: höchstens 128 KiB je Nachricht.
+- **Keepalive**: Ping alle 54 s, nach 60 s ohne Pong trennt der Server. Eine Webseite sieht diese Pings
+  nicht, deshalb kommt beim Verbinden und dann alle 5 s `{"type": "heartbeat"}`, auch vor der Anmeldung. Nach
+  15 s Stille verbindet sich die App neu.
+- **Reihenfolge**: je Verbindung nacheinander; nur lesende Anfragen laufen parallel (bis zu 4). Was lange
+  dauert (Backup, Firmware-Downloads, Add-on-Update, `checkSelfUpdate`), läuft nebenher. Der Sendepuffer fasst
+  1024 Nachrichten; ist er voll, verwirft der Server und schreibt es ins Log.
+- **App**: Timeout je Anfrage 20 s (Backup länger), Neuverbinden alle 3 s ohne Begrenzung.
 
 ## Nachrichten
 
-**Anfrage**: ein Objekt mit `type` und optional `requestId`. Die App vergibt `q1`, `q2`, …; der Server gibt
-die ID in Antwort oder Fehler zurück.
+**Anfrage**: ein Objekt mit `type` und optional `requestId` (die App vergibt `q1`, `q2`, …), die in Antwort
+oder Fehler zurückkommt.
 
 ```json
 {"type": "setDatapoint", "requestId": "q42", "interfaceName": "HmIP-RF",
@@ -51,68 +53,63 @@ Ausnahmen aus historischen Gründen: `getRooms`, `getTrades` und `getChannels` a
 {"type": "error", "requestId": "q43", "code": "ELEVATION_REQUIRED", "error": "enter the password again to change settings"}
 ```
 
-`setDatapoint` meldet Fehler in der eigenen Antwort (`success: false`, `code`), damit die App das
-optimistische Schalten zurücknehmen kann.
+`setDatapoint` meldet Fehler in der eigenen Antwort (`success: false`, `code`), damit die App das Schalten
+zurücknehmen kann.
 
-**Event** (vom Server, ohne Anfrage):
+**Event** (vom Server, ohne Anfrage; `interface` ist die Kennung, unter der er bei der CCU angemeldet ist):
 
 ```json
 {"event": {"interface": "websocket-server-HmIP-RF", "channel": "0001D3C99C3C93:3",
  "datapoint": "STATE", "value": true, "timestamp": "2026-10-04T10:40:12Z"}}
 ```
 
-`interface` ist die Kennung, unter der sich der Server bei der CCU angemeldet hat.
-
 ## Anmeldung
 
-Vor der Anmeldung sind nur `auth` und `login` erlaubt; alles andere beantwortet der Server mit
-`AUTH_REQUIRED`.
+Vor der Anmeldung sind nur `auth` und `login` erlaubt, alles andere ergibt `AUTH_REQUIRED`. Format und
+Prüfung der Tokens: [Sicherheit](sicherheit.md#tokens).
 
 1. Nach jedem Verbinden schickt die App `{"type": "auth", "token": …, "adminToken": …}` aus dem
    `localStorage`.
 2. Ist das Token gültig: `auth_response` mit `success`, `user`, `level` (`admin`, `user`, `guest`),
-   `elevated` und einem **erneuerten** Token, das die App speichert. Sonst `code: "LOGIN_REQUIRED"`.
-3. `{"type": "login", "username", "password"}`: Der Server prüft bei der CCU und antwortet mit `token`
-   (365 Tage), für Administratoren zusätzlich `adminToken` (8 Stunden). Fehler: `INVALID_CREDENTIALS`,
-   `TOO_MANY_ATTEMPTS`, `CCU_UNREACHABLE`.
-4. Ist das Admin-Token abgelaufen, antworten Einrichtungsaktionen mit `ELEVATION_REQUIRED`; die App fragt
-   das Passwort ab und schickt `{"type": "elevate", "password"}`.
+   `elevated` und einem **erneuerten** Token, das die App speichert. Sonst `code: "LOGIN_REQUIRED"`, außer die
+   CCU meldet jemanden [automatisch an](sicherheit.md#anmeldung) (`noAutoLogin: true` verhindert das).
+3. `{"type": "login", "username", "password"}` liefert `token` (365 Tage), für Administratoren auch
+   `adminToken` (8 Stunden). Fehler: `INVALID_CREDENTIALS`, `TOO_MANY_ATTEMPTS`, `CCU_NOT_READY`,
+   `CCU_UNREACHABLE`.
+4. Ist das Admin-Token abgelaufen, antworten Einrichtungsaktionen mit `ELEVATION_REQUIRED`; die App schickt
+   dann `{"type": "elevate", "password"}`.
 
-Eine erfolgreiche `auth_response` sagt außerdem, worauf das Add-on läuft: `platform` ist `ccu` (CCU3,
-OpenCCU) oder `lite` (openccu-lite), `capabilities` sagt, was es dort gibt (`programs`, `sysvars`, `alarms`,
-`history`, `system`, `users`, `selfUpdate`, `channelOptions`, `comTest`). Auf openccu-lite sind alle aus,
-und Nachrichten für diese Teile beantwortet der Server mit `unknown message type`.
+Eine erfolgreiche `auth_response` nennt auch `platform`, `ccu` (CCU3, OpenCCU) oder `lite` (openccu-lite),
+und `capabilities` (`programs`, `sysvars`, `alarms`, `history`, `system`, `users`, `selfUpdate`,
+`channelOptions`, `comTest`).
 
-Auf openccu-lite meldet occulites Gate die Sitzung am WebSocket-Upgrade. `auth` und `login` antworten dort
-ohne Token mit dem Benutzer und der Stufe von openccu-lite (`authRequired: false`); ohne Sitzung kommt
-`SESSION_REQUIRED`, und die App schickt zur Anmeldung von openccu-lite (`/login`), weil ihr eigenes
-Login-Formular dort nie gelingen kann. Konnte occulited die Sitzung nicht prüfen (Neustart, Zeitüberschreitung),
-fragt der Server beim Login erneut und antwortet sonst `SYSTEM_UNAVAILABLE`; die App bleibt dann beim Anmelden
-und schickt `auth` nach drei Sekunden noch einmal. Die App verbindet sich installiert mit `/addons/mui/ws` und
-nimmt beim nächsten Versuch `/ws/mui`, solange noch keine Verbindung zustande kam (eine CCU, deren lighttpd
-die neue `mui.conf` noch nicht geladen hat). `acknowledgeServiceMessage` antwortet dort für alles außer
-`STICKY_*` mit `NOT_SUPPORTED`: occulites Servicemeldungen enden, wenn das Gerät es meldet.
+Auf openccu-lite:
 
-Format und Prüfung der Tokens stehen in [Sicherheit](sicherheit.md).
+- Alle `capabilities` sind aus; Nachrichten für diese Teile ergeben `unknown message type`.
+- Occulites Gate meldet die Sitzung am WebSocket-Upgrade. `auth` und `login` antworten ohne Token mit
+  Benutzer und Stufe (`authRequired: false`).
+- Ohne Sitzung kommt `SESSION_REQUIRED`, und die App zeigt „Sitzung abgelaufen“ mit einem Link zu `/login`.
+- Konnte occulited die Sitzung nicht prüfen (Neustart, Zeitüberschreitung), kommt `SYSTEM_UNAVAILABLE`; die
+  App schickt `auth` nach drei Sekunden erneut.
+- `acknowledgeServiceMessage` ergibt für alles außer `STICKY_*` `NOT_SUPPORTED`: occulites Servicemeldungen
+  enden, wenn das Gerät es meldet.
 
 ## Abos und Events
 
 `{"type": "subscribe", "deviceId", "channels": ["<Adresse>", …]}` **ersetzt** die Kanäle, für die diese
-Verbindung Events bekommt. Jede Verbindung hat ihr eigenes Abo, mehrere Tabs stören sich nicht. Die App
-schickt das Abo nach jedem Neuverbinden erneut. Events für andere Kanäle bekommt die Verbindung nicht.
+Verbindung Events bekommt. Jede hat ihr eigenes Abo; die App schickt es nach jedem Neuverbinden erneut.
 
-Systemvariablen erzeugen keine Events. Hat eine Verbindung sie mit `getSysvars` geladen, liest der Server
-sie für alle solchen Verbindungen gemeinsam alle 5 Sekunden und schickt bei einer Änderung unaufgefordert
-die ganze Liste: `{"type": "sysvars", "sysvars": [ … ]}` (ohne `requestId`, wie die Antwort auf
-`getSysvars`). Nach dem Abmelden endet das.
+Was keine Events hat, liest der Server für alle Verbindungen gemeinsam und schickt bei einer Änderung
+unaufgefordert die ganze Liste (ohne `requestId`):
 
-Ebenso Alarme und Servicemeldungen: Nach `getAlarmMessages` schickt der Server bei einer Änderung
-`{"type": "alarmMessages", "alarms": [ … ]}` (gelesen alle 15 Sekunden), nach `getServiceMessages`
-`{"type": "serviceMessages", "messages": [ … ]}`. Die Servicemeldungen liest er kurz nach einem Event
-eines Wartungswerts (`UNREACH`, `LOW_BAT`, `CONFIG_PENDING` …) neu, sonst alle 5 Minuten.
+| nach | Nachricht | gelesen |
+|---|---|---|
+| `getSysvars` | `{"type": "sysvars", "sysvars": [ … ]}` | alle 5 Sekunden |
+| `getAlarmMessages` | `{"type": "alarmMessages", "alarms": [ … ]}` | alle 15 Sekunden |
+| `getServiceMessages` | `{"type": "serviceMessages", "messages": [ … ]}` | kurz nach einem Event eines Wartungswerts (`UNREACH`, `LOW_BAT`, `CONFIG_PENDING` …), sonst alle 5 Minuten |
 
-Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt der Server allen Verbindungen
-`{"type": "resync"}`. Die App lädt dann neu, was sie anzeigt.
+Nach dem Abmelden endet das. Gingen Events verloren, weil ein Funkdienst neu gestartet ist, schickt der
+Server `{"type": "resync"}`, und die App lädt neu, was sie anzeigt.
 
 ## Rechte
 
@@ -132,22 +129,22 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 | Anmeldung | `auth` | Gespeichertes Token prüfen und erneuern, Admin-Token übernehmen | ohne Login |
 | | `login` | Mit CCU-Benutzer anmelden, liefert Token und Admin-Token | ohne Login |
 | | `elevate` | Passwort erneut prüfen, liefert ein 8-h-Admin-Token | alle (nur Admin erfolgreich) |
-| | `endElevation` | Admin-Rechte vorzeitig beenden: das Admin-Token dieses Geräts verfällt, die Anmeldung bleibt | alle |
+| | `endElevation` | Admin-Token dieses Geräts verfällt, die Anmeldung bleibt | alle |
 | | `logout` | Eigene Session widerrufen | alle |
-| | `listSessions` | Angemeldete Geräte auflisten | Admin+T |
+| | `listSessions` | Angemeldete Geräte | Admin+T |
 | | `revokeSession` | Gerät abmelden, Verbindungen schließen | Admin+T (A) |
-| | `getUserLanguage`, `setUserLanguage` | Sprache des angemeldeten Benutzers (0 automatisch, 1 Deutsch, 2 Englisch) in `userprofiles/<Benutzer>.lang`, wie `User.getLanguage`/`User.setLanguage` | Bed. (A) |
+| | `getUserLanguage`, `setUserLanguage` | Sprache des Benutzers (0 automatisch, 1 Deutsch, 2 Englisch) in `userprofiles/<Benutzer>.lang`, wie in der WebUI | Bed. (A) |
 | | `changePassword` | Eigenes Passwort ändern (`set_user_password.tcl`), andere Sessions widerrufen | Bed. (A), nur `AUTH_MODE=ccu` |
-| Bedienen und Anzeigen | `subscribe` | Kanaladressen für Events abonnieren (ersetzt die bisherige Menge) | alle |
-| | `getRooms` | Räume (ReGa) | alle |
-| | `getTrades` | Gewerke (ReGa) | alle |
+| Bedienen und Anzeigen | `subscribe` | [Abo](#abos-und-events) der Kanaladressen | alle |
+| | `getRooms` | Räume | alle |
+| | `getTrades` | Gewerke | alle |
 | | `getChannels` | Kanäle eines Raums, Gewerks oder einer Favoritenliste oder `all` mit Datenpunkten, Status und Optionen, bei Eingängen mit Betriebsart (`mode`) | alle |
 | | `setDatapoint` | Datenpunkt per ReGa setzen. Antwort `setDatapoint_response` mit `FORBIDDEN`, `NOT_FOUND`, `INVALID_REQUEST`, `CCU_ERROR` | Bed. (A). Kanäle mit Option „bedienbar=aus“ dürfen nur Admins bedienen (`operable`, Cache 30 s) |
 | | `getDeviceProblems` | Geräte mit LOW_BAT oder UNREACH | alle |
-| | `getDeviceHealth` | Wartungswerte aller Geräte mit Zeitstempel (`get_device_health.tcl`: LOW_BAT, OPERATING_VOLTAGE, RSSI_DEVICE/PEER, UNREACH, STICKY_UNREACH, CONFIG_PENDING, UPDATE_PENDING, DUTY_CYCLE, SABOTAGE), bei HmIP zusätzlich `lowBatLimit` aus MASTER `LOW_BAT_LIMIT` (Cache 1 h) | alle |
+| | `getDeviceHealth` | Wartungswerte aller Geräte mit Zeitstempel (LOW_BAT, OPERATING_VOLTAGE, RSSI_DEVICE/PEER, UNREACH, STICKY_UNREACH, CONFIG_PENDING, UPDATE_PENDING, DUTY_CYCLE, SABOTAGE), bei HmIP zusätzlich `lowBatLimit` aus MASTER `LOW_BAT_LIMIT` (Cache 1 h) | alle |
 | | `getLayout` | Kachel-Layout einer Ansicht (`mui-tiles.json`, leer, wenn keins) | alle |
-| | `setLayout` | Kachel-Layout eines Raums, Gewerks oder einer Favoritenliste speichern (für alle Geräte gleich) | Bed. (A) |
-| | `setChannelNames` | Namen, die Kacheln statt des CCU-Namens zeigen, je Kanal (bis 100 Zeichen, leer gibt den CCU-Namen zurück; alle oder keiner, in `mui-tiles.json`). Jede Kanalliste trägt sie als `displayName`; auf der CCU ändert sich nichts | Bed. (A) |
+| | `setLayout` | Kachel-Layout eines Raums, Gewerks oder einer Favoritenliste speichern, für alle Geräte | Bed. (A) |
+| | `setChannelNames` | Kachelnamen je Kanal statt des CCU-Namens (bis 100 Zeichen, leer: CCU-Name; alle oder keiner, in `mui-tiles.json`, in Kanallisten `displayName`); in der CCU ändert sich nichts | Bed. (A) |
 | | `getVirtualKeys` | Virtuelle Taster der CCU | alle |
 | | `getDevicePrograms` | Programme, die ein Gerät verwenden | alle |
 | Favoriten | `getFavorites` | Favoritenlisten, die der Benutzer sieht | alle |
@@ -155,16 +152,16 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 | Systemvariablen und Programme | `getSysvars` | Systemvariablen mit Typ (bool, alarm, number, enum, string) | alle |
 | | `setSysvar` | Systemvariable setzen | Bed. (A) |
 | | `getPrograms` | Programme (aktiv, sichtbar, bedienbar) | alle |
-| | `runProgram` | Programm ausführen. Nicht-Admins nur, wenn das Programm „bedienbar“ ist | Bed. (A) |
+| | `runProgram` | Programm ausführen; Nicht-Admins nur „bedienbare“ | Bed. (A) |
 | | `setProgramActive` | Programm ein- oder ausschalten | Admin+T (A) |
 | | `setLogicOption` | Option `visible`/`operate` einer Sysvar oder eines Programms | Admin+T (A) |
 | | `getProgram` | Programm mit Regeln lesen (Editor) | alle |
-| | `saveProgram` | Programm anlegen oder ändern (der Go-Code erzeugt das HM-Script) | Admin+T (A) |
+| | `saveProgram` | Programm anlegen oder ändern | Admin+T (A) |
 | | `deleteProgram` | Programm löschen | Admin+T (A) |
 | | `createSysvar`, `renameSysvar`, `deleteSysvar`, `editSysvar` | Systemvariablen verwalten | Admin+T (A) |
 | Räume und Gewerke | `createGroup`, `renameGroup`, `deleteGroup` | Raum oder Gewerk anlegen, umbenennen, löschen (`list`) | Admin+T (A) |
 | | `setGroupMember` | Kanal einem Raum oder Gewerk zuordnen bzw. entfernen | Admin+T (A) |
-| Meldungen | `getServiceMessages` | Servicemeldungen. Bei `hideStickyUnreach` werden STICKY_UNREACH-Meldungen ausgeblendet und automatisch bestätigt | alle |
+| Meldungen | `getServiceMessages` | Servicemeldungen; bei `hideStickyUnreach` werden STICKY_UNREACH ausgeblendet und bestätigt | alle |
 | | `acknowledgeServiceMessage` | Servicemeldung bestätigen | Bed. (A) |
 | | `getAlarmMessages` | Alarmmeldungen | alle |
 | | `acknowledgeAlarmMessage` | Alarm bestätigen | Bed. (A) |
@@ -173,9 +170,9 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 | Geräte einrichten | `getParamsetDescription` | Paramset-Beschreibung (`VALUES` oder `MASTER`) per XML-RPC, gecacht | alle |
 | | `getParamset` | Paramset-Werte (`VALUES` oder `MASTER`; andere Schlüssel ergeben `INVALID_REQUEST`) | alle |
 | | `putParamset` | MASTER-Paramset schreiben (gegen die Beschreibung geprüft und konvertiert) | Admin+T (A) |
-| | `listDevices` | Geräte aller Interfaces mit Kanälen, Link-Rollen und Firmware; ein Interface, das nicht antwortet, wird nach einer Sekunde noch einmal gefragt (nicht, wenn es gar nicht läuft) und fehlt sonst in der Liste | alle (Gäste und Benutzer sehen Geräteeinstellungen schreibgeschützt) |
+| | `listDevices` | Geräte aller Interfaces mit Kanälen, Link-Rollen und Firmware; ein Interface, das nicht antwortet, fehlt (ein zweiter Versuch nach 1 s, wenn es läuft) | alle (Gäste und Benutzer sehen Geräteeinstellungen schreibgeschützt) |
 | | `rename` | Gerät oder Kanal umbenennen | Admin+T (A) |
-| | `setChannelTile` | Kachel eines Kanals festlegen (Schalter: light/switch; Neigungssensor: horizontalOpen/horizontalClosed; leer: die App entscheidet; in `mui-tiles.json`) | Admin+T (A) |
+| | `setChannelTile` | Kachel eines Kanals (Schalter: light/switch; Neigungssensor: horizontalOpen/horizontalClosed; leer: die App entscheidet; in `mui-tiles.json`) | Admin+T (A) |
 | | `setChannelOption` | Kanaloptionen der WebUI (z. B. `usable`, sichtbar, protokolliert) | Admin+T (A) |
 | | `installFirmware` | Geräte-Firmware-Update starten (XML-RPC `installFirmware`, BidCos `updateFirmware`) | Admin+T (A) |
 | | `startComTest`, `pollComTest` | Funktionstest eines Geräts | Admin |
@@ -193,22 +190,22 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 | | `replaceDevice` | Gerät ersetzen (nicht für HmIP) | Admin+T (A) |
 | | `addDeviceBySerial` | BidCos-RF-Gerät per Seriennummer anlernen (`KEY_MISMATCH`) | Admin+T (A) |
 | | `setTempKey` | Temporären BidCos-Schlüssel setzen | Admin+T (A, ohne Schlüssel) |
-| | `searchWiredDevices` | RS485-Bus von BidCos-Wired nach neuen Geräten durchsuchen (landen im Posteingang) | Admin+T (A) |
+| | `searchWiredDevices` | RS485-Bus von BidCos-Wired durchsuchen; Funde landen im Posteingang | Admin+T (A) |
 | | `getInterfaces` | Angebundene Schnittstellen; BidCos-Wired nur mit Wired-Gateway | Admin |
 | Heizungsgruppen | `getHeatingGroups` | Gruppen aus `groups.gson` | Admin |
 | | `getHeatingGroupMembers` | Passende Mitglieder (HMServer) | Admin |
 | | `saveHeatingGroup`, `deleteHeatingGroup` | Gruppe speichern oder löschen (HMServer und ReGa) | Admin+T (A)(PW) |
 | Diagramme | `getDiagrams` | Diagramm-Definitionen und Energiepreis | alle |
-| | `getDiagramData` | Aggregierte Messreihen (höchstens 2000 Buckets) und der zuletzt empfangene Wert (`last`) | alle |
+| | `getDiagramData` | Messreihen (höchstens 2000 Buckets) und letzter Wert (`last`) | alle |
 | | `saveDiagram`, `deleteDiagram` | Diagramm speichern oder löschen | Admin+T (A) |
 | Push | `getPush` | VAPID-Public-Key und Abo-Status des Endpoints | alle |
 | | `subscribePush`, `unsubscribePush` | Push-Abo anlegen oder entfernen, mit `alarms`, `service` und `rules` (Benachrichtigungsregeln) | alle |
-| Geräte | `getDeviceImages` | Gerätebilder der WebUI je Gerätetyp mit den Markierungen der Kanäle (`DEVDB.tcl`); die Bilder selbst unter `base` (auf der CCU `/ws/mui/img/` von diesem Server, auf openccu-lite `/config/img/devices/` von openccu-lite), ohne Anmeldung wie in der WebUI | alle |
+| Geräte | `getDeviceImages` | Gerätebilder je Gerätetyp mit Kanalmarkierungen (`DEVDB.tcl`); die Bilder liegen ohne Anmeldung unter `base` (CCU: `/ws/mui/img/`, openccu-lite: `/config/img/devices/`) | alle |
 | Regeln | `getRules` | Benachrichtigungsregeln (`pkg/rules`, Datei `mui-rules.json`) | alle |
 | | `saveRule`, `deleteRule` | Regel speichern oder löschen; `summary` sind die Bedingungen in Worten, die die App schreibt | Admin+T (A) |
 | | `testPush` | Testbenachrichtigung senden | alle |
-| System | `getSystemInfo` | Add-on- und Firmware-Version, Produkt, Plattform, ReGaHss-Version (`dom.BuildLabel()`), auf der CCU der Systemzustand wie `help.cgi` (`system`), Funkmodule mit Duty Cycle | Admin |
-| | `checkFirmwareUpdate` | Neueste CCU-Firmware online abfragen; ob die CCU sie selbst laden kann und wie viel Platz frei ist | Admin |
+| System | `getSystemInfo` | Add-on- und Firmware-Version, Produkt, Plattform, ReGaHss-Version, auf der CCU Systemzustand wie `help.cgi` (`system`), Funkmodule mit Duty Cycle | Admin |
+| | `checkFirmwareUpdate` | Neueste CCU-Firmware; ob die CCU sie selbst laden kann, freier Platz | Admin |
 | | `getDeviceFirmware`, `getDeviceFirmwareChangelog` | Geräte-Firmware auf der CCU (`/etc/config/firmware`) und ihre Änderungen | Admin |
 | | `checkDeviceFirmware` | Neueste Geräte-Firmware bei eQ-3 (eine Stunde zwischengespeichert) | Admin |
 | | `downloadDeviceFirmware` | Geräte-Firmware von eQ-3 laden und über den HMServer auf die CCU legen | Admin+T (A) |
@@ -217,7 +214,7 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 | | `setLocation` | Koordinaten (ReGa und `time.conf`) | Admin+T (A) |
 | | `setTimeServers`, `setTimeZone`, `setClock` | Uhr wie `cp_time.cgi` | Admin+T (A) |
 | | `powerAction` | `reboot`, `shutdown` oder `safemode` (Neustart im abgesicherten Modus) der CCU | Admin+T (A) |
-| | `setRegaVersion` | Logikschicht `NORMAL` oder `COMMUNITY` in `/etc/config/ReGaHssVersion` (nur eQ-3-Firmware, wie `User.setReGaVersion`); `getSystemSettings` liefert dann `regaVersion` | Admin+T (A) |
+| | `setRegaVersion` | Logikschicht `NORMAL` oder `COMMUNITY` in `/etc/config/ReGaHssVersion` (nur eQ-3-Firmware); `getSystemSettings` liefert dann `regaVersion` | Admin+T (A) |
 | | `getGeneralSettings` | Energiepreis, Info-LED, hideStickyUnreach, Beta-Firmware, Speicherbelegung | Admin |
 | | `setGeneralSettings` | Diese Einstellungen schreiben | Admin+T (A) |
 | | `getLogging` | Logging-Einstellungen | Admin |
@@ -229,7 +226,7 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 | Add-ons | `getAddons`, `checkAddonUpdate` | Zusatzsoftware und Update-Prüfung | Admin |
 | | `addonAction` | `restart`/`uninstall` eines Add-ons | Admin+T (A) |
 | | `checkSelfUpdate` | Neueste Release dieses Add-ons auf GitHub, installierte Version, ob sie sich hier installieren lässt | Admin |
-| | `installSelfUpdate` | Neueste Release laden, SHA256 prüfen, ihr `update_script` ausführen, ohne CCU-Neustart; der Server startet danach neu | Admin+T (A) |
+| | `installSelfUpdate` | Neueste Release laden, SHA256 prüfen, `update_script` ausführen; nur der Server startet neu | Admin+T (A) |
 | Sicherheit | `getSecurity` | SSH, Auth, HTTPS-Redirect, Session-Timeout, Sicherheitsstufe | Admin |
 | | `setSecurity` | SSH (+Passwort), Auth, HTTPS-Redirect | Admin+T (A)(PW) |
 | | `setSecurityLevel` | LOW/MEDIUM/HIGH über `CCU.setSecurityLevel` | Admin+T (A)(PW) |
@@ -258,16 +255,14 @@ Gingen Events verloren, weil ein Funkdienst der CCU neu gestartet ist, schickt d
 
 ## HTTP-Endpunkte
 
-Dateien gehen nicht über den WebSocket, sondern über einmalige URLs, die eine Nachricht vorher ausgibt:
+Dateien gehen über einmalige URLs, die eine Nachricht vorher ausgibt. Die ID hat 128 Bit Zufall und stammt
+aus einer Anfrage, die nur Administratoren mit Admin-Token stellen dürfen.
 
 | Pfad | Methode | Zweck |
 |---|---|---|
 | `/ws/mui/backup/<id>` | GET | erzeugtes Backup herunterladen; einmal, höchstens 5 Minuten nach dem Erzeugen |
-| `/ws/mui/restore/<id>` | POST | Datei hochladen für Restore, CCU-Firmware oder Add-on; einmal, 30 Minuten gültig, bis 1 GiB |
+| `/ws/mui/restore/<id>` | POST | Datei hochladen für Restore, CCU-Firmware oder Add-on; einmal, 30 Minuten gültig, bis 1 GiB (CCU-Firmware bis 4 GiB) |
 | `/ws/mui/logs/<id>` | GET | Logdateien der CCU, zusammengefügt; einmal, 5 Minuten |
-
-Die ID hat 128 Bit Zufall und stammt aus einer Anfrage, die nur Administratoren mit Admin-Token stellen
-dürfen.
 
 ## Fehlercodes
 
@@ -295,15 +290,14 @@ dürfen.
 
 ## Das Schema
 
-- `protocol/schema.json` (JSON Schema draft-07) enthält je Nachrichtentyp ein Paar aus Anfrage und Antwort
-  sowie gemeinsame Definitionen (`ServerMessage`, `EventMessage`, `ErrorResponse`, …). Unbekannte Felder
-  sind verboten.
-- `bun run generate:protocol` erzeugt daraus `src/types/protocol.ts`. Die CI prüft, dass die Datei aktuell ist.
-- `request()` in der App ist darüber typisiert: Typ der Anfrage rein, passender Typ der Antwort raus.
-- Die Stack-Tests in `go-server` validieren jede Nachricht, die der echte Server in den Tests schickt, gegen
-  `#/definitions/ServerMessage` (`read` in `stack_helpers_test.go`). Das gilt auch für den Lite-Build.
+- `protocol/schema.json` (JSON Schema draft-07): je Nachrichtentyp Anfrage und Antwort, dazu gemeinsame
+  Definitionen (`ServerMessage`, `EventMessage`, `ErrorResponse`, …). Unbekannte Felder sind verboten.
+- `bun run generate:protocol` erzeugt `src/types/protocol.ts`, womit `request()` in der App typisiert ist. Die
+  CI prüft, dass die Datei aktuell ist.
+- Die Stack-Tests in `go-server` prüfen jede Nachricht des echten Servers gegen
+  `#/definitions/ServerMessage` (`read` in `stack_helpers_test.go`), auch im Lite-Build.
 
-Wie man eine neue Nachricht hinzufügt, steht in [Entwicklung](entwicklung.md#eine-neue-nachricht).
+Neue Nachricht hinzufügen: [Entwicklung](entwicklung.md#eine-neue-nachricht).
 
 ## Ausprobieren
 

@@ -52,8 +52,9 @@ go-server/.env
 .DS_Store
 Thumbs.db
 
-# MkDocs build (mkdocs build)
-site/
+# Documentation website (website/)
+website/dist/
+website/.astro/
 
 # scripts/lite-vm-test.sh
 lite-vm-out/

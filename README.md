@@ -13,7 +13,7 @@ das die alte WebUI im Alltag ersetzt, und auf openccu-lite die Oberfläche für 
 [![Release](https://img.shields.io/github/v/release/firsttris/ccu-addon-mui?logo=github&label=Release&color=2563eb)](https://github.com/firsttris/ccu-addon-mui/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/firsttris/ccu-addon-mui/total?label=Downloads&color=2563eb)](https://github.com/firsttris/ccu-addon-mui/releases)
 [![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
-[![Doku](https://img.shields.io/badge/Doku-firsttris.github.io%2Fccu--addon--mui-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/ccu-addon-mui/)
+[![Doku](https://img.shields.io/badge/Doku-firsttris.github.io%2Fccu--addon--mui-4f46e5?logo=astro&logoColor=white)](https://firsttris.github.io/ccu-addon-mui/)
 [![CCU3 | OpenCCU | openccu-lite](https://img.shields.io/badge/Zentrale-CCU3%20%7C%20OpenCCU%20%7C%20openccu--lite-1d4ed8)](https://firsttris.github.io/ccu-addon-mui/installation.html)
 
 [Warum?](#warum-mui) •
@@ -70,7 +70,7 @@ Kurz je Bereich; die Details stehen auf der verlinkten Seite der [Dokumentation]
 | 🩺 [Geräte-Gesundheit](https://firsttris.github.io/ccu-addon-mui/bedienung.html#geräte-gesundheit) | Batteriespannung mit Abschaltgrenze, Empfang in beide Richtungen, letzte Meldung und Erreichbarkeit aller Geräte auf einer Seite, die dringendsten oben |
 | 🔥 [Heizen](https://firsttris.github.io/ccu-addon-mui/bedienung.html#heizen) | Thermostat mit Drehregler, Boost und Modi, Wochenprogramm als Zeitleiste mit Kopieren auf Werktage, [Heizgruppen](https://firsttris.github.io/ccu-addon-mui/einrichten.html#heizgruppen) anlegen und ändern |
 | 🛠️ [Geräte einrichten](https://firsttris.github.io/ccu-addon-mui/einrichten.html#geräte) | Anlernen (HmIP mit KEY/SGTIN, BidCos per Seriennummer), Posteingang, Einstellungen mit passenden Bedienelementen und Übertragung mit Status, Gerätebilder, Funktionstest, Firmware, Gerätetausch |
-| 🔗 [Direktverknüpfungen](https://firsttris.github.io/ccu-addon-mui/einrichten.html#direktverknüpfungen) | „Wer steuert wen“ mit Gerätebildern und Räumen, 722 Vorlagen der WebUI (z. B. *Treppenhauslicht*), Expertenmodus mit allen Parametern |
+| 🔗 [Direktverknüpfungen](https://firsttris.github.io/ccu-addon-mui/einrichten.html#direktverknüpfungen) | „Wer steuert wen“ mit Gerätebildern und Räumen, die Vorlagen der WebUI (z. B. *Treppenhauslicht*), Expertenmodus mit allen Parametern |
 | ⚙️ [Programme](https://firsttris.github.io/ccu-addon-mui/einrichten.html#programme) | *Wenn / Sonst wenn / Sonst* mit allen Zeitsteuerungen und Astro-Zeiten, Systemvariablen, virtuelle Taster, Systemprotokoll, Skript testen mit Syntaxprüfung und Ausgabe |
 | 🖥️ [Zentrale verwalten](https://firsttris.github.io/ccu-addon-mui/einrichten.html#system) | Benutzer und Rechte, Backup und Wiederherstellung, CCU-Firmware, Zusatzsoftware, Zeit, Netzwerk, Firewall, HTTPS, SSH, Sicherheitsschlüssel, LAN-Gateways, Protokollierung |
 | 🔐 [Sicherheit](https://firsttris.github.io/ccu-addon-mui/sicherheit.html) | Angemeldete Geräte sehen und einzeln abmelden, Admin-Rechte nur mit frischem Passwort und mit einem Klick wieder beenden, Audit-Log jeder Änderung mit altem und neuem Wert |
@@ -131,7 +131,7 @@ BidCos-RF und BidCos-Wired kennt. Die WebUI bleibt daneben erreichbar, MUI verä
 | Beim Öffnen | 40 Dateien, 3,1 MB (Prototype, jQuery, Scriptaculous, jqPlot …) | 17 Dateien, 400 KB gzip-gepackt (1,3 MB entpackt), danach aus dem Cache des Service Workers |
 | Server | Tcl-CGIs und ReGa | Ein statisches Go-Binary mit 10 MB, ohne Laufzeit und Abhängigkeiten, rund 15 MB RAM |
 | Geräte | Bedienfelder je Kanal in der Geräteliste | 427 Gerätetypen (90 %) mit eigener Kachel für jede Funktion, 453 (96 %) für die Hauptfunktion, der Rest mit der [generischen Kachel](https://firsttris.github.io/ccu-addon-mui/geraete.html#generische-kachel) |
-| Direktverknüpfungen | Vorlagen und Expertenmodus | Dieselben 722 Vorlagen für die 7 häufigsten Empfänger, alle anderen im Expertenmodus |
+| Direktverknüpfungen | Vorlagen und Expertenmodus | Dieselben Vorlagen wie in der WebUI, dazu ein Expertenmodus |
 | Diagramme | nur mit microSD-Karte | Jeder Datenpunkt und jede Systemvariable, mit Kosten und CSV-Export |
 | Was fehlt | | Die Kopplungen (Philips Hue, OSRAM Lightify) und der Schalter für die vereinfachte Verknüpfungskonfiguration ([Vergleich](https://firsttris.github.io/ccu-addon-mui/vergleich-ccu3.html)) |
 
@@ -286,7 +286,8 @@ Weitere [Entwicklung](https://firsttris.github.io/ccu-addon-mui/entwicklung.html
 | `messages` | Texte der App auf Deutsch und Englisch (Paraglide) |
 | `e2e` · `e2e-stack` · `e2e-update` | Playwright: App gegen einen Mock, App mit Go-Server gegen die Fake-CCU, Update aus der App |
 | `addon_installer` | Was das Archiv auf der Zentrale einrichtet: Startskript, lighttpd, Update |
-| `docs` | Die Dokumentation, gebaut mit Zensical, auch als [Website](https://firsttris.github.io/ccu-addon-mui/) |
+| `docs` | Die Dokumentation, auch als [Website](https://firsttris.github.io/ccu-addon-mui/) |
+| `website` | Baut aus `docs` die Website (Astro Starlight) |
 
 ## Mitwirken
 

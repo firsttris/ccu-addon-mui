@@ -118,7 +118,7 @@ Kopieren auf die Werktage. Heizgruppen legst du direkt in MUI an und änderst si
 
 ## Wer steuert wen
 
-Verknüpfungen mit Gerätebildern und Räumen, dieselben 722 Vorlagen wie in der WebUI (etwa
+Verknüpfungen mit Gerätebildern und Räumen, dieselben Vorlagen wie in der WebUI (etwa
 *Treppenhauslicht*) und ein Expertenmodus mit allen Parametern.
 
 [Direktverknüpfungen](einrichten.md#direktverknüpfungen)

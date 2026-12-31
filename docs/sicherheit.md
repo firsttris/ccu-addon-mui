@@ -1,3 +1,8 @@
+---
+description: >-
+  So schützt MUI die Zentrale: Anmeldung mit CCU-Benutzern, Rechte, frisches Passwort für Einstellungen, Sperre und Audit-Log.
+---
+
 # Sicherheit
 
 Das Add-on kann alles, was die WebUI kann, bis hin zu Firewall und Werkseinstellungen. Deshalb gelten die
@@ -6,42 +11,40 @@ protokolliert.
 
 ## Anmeldung
 
-- **CCU-Benutzer**: Die App schickt Benutzer und Passwort einmal an den Server, der sie bei der WebUI prüft
-  (`Session.login`, sofort danach `Session.logout`). Das Passwort wird nirgends gespeichert, auch nicht im
-  Browser.
-- **Stufe**: Der Server liest die Berechtigung des Benutzers aus ReGa: Administrator, Benutzer oder Gast.
-- **Sperre**: Nach 5 falschen Passwörtern innerhalb einer Minute ist die Anmeldung eine Minute gesperrt,
-  und zwar für diesen Benutzer von diesem Gerät aus. Wer sich auf einem Gerät vertippt, sperrt also weder
-  andere Benutzer noch denselben Benutzer auf seinen anderen Geräten aus. Als Adresse zählt hinter lighttpd
-  der letzte Eintrag in `X-Forwarded-For`, den lighttpd selbst anhängt; davor stehende Einträge kann ein
-  Client erfinden. Die Sperre gilt für Anmeldung, Admin-Token, Passwort ändern und die Passwortabfragen bei
-  Backup und Restore.
+- **CCU-Benutzer**: Der Server prüft das Passwort bei der WebUI (`Session.login`, dann `Session.logout`) und
+  speichert es nirgends, auch nicht im Browser.
+- **Stufe**: Administrator, Benutzer oder Gast, wie in der CCU.
+- **[Automatisch anmelden](einrichten.md#benutzer)**: Ist das bei einem Benutzer eingestellt, braucht er kein
+  Passwort. Für Administratoren gilt es nie.
+- **Sperre**: 5 falsche Passwörter innerhalb einer Minute sperren diesen Benutzer auf diesem Gerät für eine
+  Minute, andere Benutzer und Geräte nicht. Als Gerät zählt hinter lighttpd der letzte Eintrag in
+  `X-Forwarded-For`. Die Sperre gilt für Anmeldung, Admin-Token, Passwort ändern und die
+  Passwortabfragen bei Backup und Restore.
 
 ### Auf openccu-lite
 
-Dort meldet nicht das Add-on an, sondern openccu-lite: Jede Anfrage unter `/addons/` geht durch occulites
-Sitzungs-Gate, das ohne Anmeldung auf `/login` umleitet und die Sitzung im Header `X-Occulite-Session`
-weitergibt, auch am WebSocket-Upgrade. Der Server prüft sie bei occulited (`/api/auth/v1/state`, nur eine
-angemeldete Sitzung mit derselben `sid` zählt) und übernimmt Benutzer und Stufe: *configure* und
-*administer* sind Administratoren, *operate* Benutzer, *read* Gäste. Geräte löschen, ersetzen und
-aktualisieren sowie Heizgruppen ändern darf auf openccu-lite nur *administer*: Dafür braucht es dort die
-Rechte `rpc:admin` und `system:write`, die *configure* nicht hat, und MUI soll einem Konto nicht mehr
-erlauben als das System selbst. Darum schickt der Server alles, was ein Nutzer ändert, mit dessen Sitzung an
-occulited (Funkdienste über `lite-rpc`, Metadaten, Heizgruppen): Das System prüft die Stufe dann selbst,
-und sein Journal nennt den Nutzer. Das Token des Add-ons hat nur `meta:read`, `rpc:operate` und
-`system:read`, für das, was der Server von sich aus liest. Dem Header traut der Server nur im
-Paket für openccu-lite; auf der CCU könnte ihn jeder Client selbst setzen. Offene Verbindungen prüfen die
-Sitzung jede Minute neu und schließen sich, sobald sie endet (Abmelden in openccu-lite) oder einem anderen
-Benutzer oder einer anderen Stufe gehört; ist occulited nur kurz nicht erreichbar, bleiben sie offen. Tokens,
-Sitzungsliste und die erneute Passworteingabe gibt es dort nicht: Administratoren sind immer bestätigt,
-`elevate` antwortet allen anderen `FORBIDDEN`. Das Add-on läuft als eigener Benutzer ohne Root und schreibt nur
-in seine eigenen Verzeichnisse.
+Dort meldet openccu-lite an, nicht das Add-on, und MUI übernimmt Benutzer und Stufe:
+
+| openccu-lite | in MUI |
+|---|---|
+| *administer* | Administrator |
+| *configure* | Administrator, aber ohne Geräte löschen, ersetzen und aktualisieren und ohne Heizgruppen ändern |
+| *operate* | Benutzer |
+| *read* | Gast |
+
+- Die vier Aktionen verlangen dort `rpc:admin` und `system:write`, die *configure* nicht hat.
+- Administratoren sind immer bestätigt. Tokens, Sitzungsliste und erneute Passworteingabe gibt es nicht;
+  `elevate` antwortet allen anderen `FORBIDDEN`.
+- Wer sich in openccu-lite abmeldet, ist spätestens nach einer Minute auch in MUI getrennt, ebenso bei
+  anderem Benutzer oder anderer Stufe. Ist occulited nur kurz nicht erreichbar, bleibt die Verbindung offen.
+- Das Add-on läuft als eigener Benutzer ohne Root und schreibt nur in seine eigenen Verzeichnisse.
+
+Änderungen gehen mit der Sitzung des Nutzers an occulited: Das System prüft die Stufe selbst und nennt ihn im
+Journal. Das eigene Token des Add-ons hat nur `meta:read`, `rpc:operate` und `system:read`.
 
 ## Tokens
 
-Nach der Anmeldung bekommt die App Tokens, die der Server mit HMAC-SHA256 signiert:
-
-`base64url({Benutzer, Stufe, Bereich, Sitzung, Ablauf}) . base64url(HMAC)`
+Ein Wandtablet bleibt dauerhaft angemeldet, kann aber nicht die Firewall abschalten:
 
 | | Bedien-Token | Admin-Token |
 |---|---|---|
@@ -50,19 +53,23 @@ Nach der Anmeldung bekommt die App Tokens, die der Server mit HMAC-SHA256 signie
 | erlaubt | was die Stufe in der CCU erlaubt: Gäste sehen, Benutzer bedienen | zusätzlich einrichten |
 | neu | durch Anmelden | durch erneute Passworteingabe (`elevate`) |
 
-So bleibt ein Wandtablet dauerhaft angemeldet, kann aber nicht die Firewall abschalten. Das Admin-Token
-gehört zur Sitzung und zum Benutzer, mit dem es ausgestellt wurde.
+Der Server signiert die Tokens mit HMAC-SHA256:
+`base64url({Benutzer, Stufe, Bereich, Sitzung, Ablauf}) . base64url(HMAC)`. Das Admin-Token gilt nur für
+seine Sitzung und seinen Benutzer.
 
 Der Schlüssel liegt in `/usr/local/etc/config/mui-auth.key` (32 Byte, Modus 0600) und entsteht beim ersten
-Start. Fehlt er und lässt er sich nicht anlegen, startet der Server nicht. Löschen macht alle Tokens
-ungültig.
+Start. Fehlt er und lässt er sich nicht anlegen, startet der Server nicht.
+
+> [!WARNING]
+> Den Schlüssel zu löschen, macht alle Tokens ungültig.
 
 ## Sitzungen
 
 Jedes Token gehört zu einer Sitzung in `mui-sessions.json` (Modus 0600), mit Benutzer, Gerät (aus dem
-User-Agent, z. B. „iPad · Safari“) und letzter Nutzung. Gespeichert sind höchstens 100 Sitzungen.
+User-Agent, z. B. „iPad · Safari“) und letzter Nutzung. Höchstens 100 werden gespeichert, davon 20 aus der
+automatischen Anmeldung; dann verfällt die am längsten ungenutzte.
 
-Eine Sitzung endet,
+Eine Sitzung endet auch,
 
 - wenn der Benutzer sich abmeldet,
 - wenn ein Administrator sie unter *Angemeldete Geräte* abmeldet (offene Verbindungen werden sofort
@@ -72,7 +79,7 @@ Eine Sitzung endet,
 
 ## Rechte
 
-Der Server prüft jede Nachricht selbst; die App blendet nur aus, was ohnehin abgelehnt würde.
+Der Server prüft jede Nachricht selbst.
 
 | Stufe | darf |
 |---|---|
@@ -82,17 +89,15 @@ Der Server prüft jede Nachricht selbst; die App blendet nur aus, was ohnehin ab
 
 Dazu kommen die Regeln der CCU:
 
-- Kanäle, die in der CCU nicht *bedienbar* sind, schalten nur Administratoren.
-- Programme ohne *bedienbar* starten nur Administratoren.
+- Kanäle und Programme, die in der CCU nicht *bedienbar* sind, bedienen nur Administratoren.
 - Favoritenlisten sieht nur, wer sie in der CCU sehen darf.
 - Niemand kann sich selbst löschen oder die eigene Stufe ändern.
-- Ansehen dürfen alle Stufen, was die WebUI ihnen zeigt (`mainmenu/user.js`: Status und Bedienung,
-  Systemprotokoll, Diagramme), dazu die Geräteeinstellungen schreibgeschützt. Paramsets lassen sich nur als
-  `VALUES` oder `MASTER` lesen; die Parameter von Direktverknüpfungen (`getLinkParamset`) bleiben
-  Administratoren vorbehalten.
+- Alle Stufen sehen, was die WebUI ihnen zeigt (`mainmenu/user.js`: Status und Bedienung, Systemprotokoll,
+  Diagramme), und die Geräteeinstellungen schreibgeschützt (nur `VALUES` und `MASTER`). Die Parameter von
+  Direktverknüpfungen (`getLinkParamset`) sehen nur Administratoren.
 
 Aktionen, die die CCU nur in der WebUI anbietet (Backup, Firewall, Sicherheitsstufe …), laufen über eine
-WebUI-Sitzung des Benutzers. Die hält der Server nach der ersten Passworteingabe im Speicher.
+WebUI-Sitzung, die der Server nach der ersten Passworteingabe im Speicher hält.
 
 ## Eingaben
 
@@ -107,16 +112,15 @@ WebUI-Sitzung des Benutzers. Die hält der Server nach der ersten Passworteingab
 
 ## Netzwerk
 
-- Der Server lauscht nur auf `127.0.0.1:8089`. Erreichbar ist er über lighttpd, also mit derselben Adresse,
-  demselben Zertifikat und derselben Firewall wie die WebUI.
+- Der Server lauscht nur auf `127.0.0.1:8089` (Port: `WS_PORT`). Erreichbar ist er über lighttpd, also mit
+  derselben Adresse, demselben Zertifikat und derselben Firewall wie die WebUI.
 - Die Origin-Prüfung verhindert, dass eine fremde Webseite im selben Browser eine Verbindung aufbaut.
 - Der Event-Server auf Port 9098 bindet nur an `127.0.0.1`, solange er auf der CCU läuft.
-- Ohne Anmeldung erreichbar sind nur die beiden CGIs, die lighttpd selbst ausführt: `update-check.cgi` (die
-  neueste Version für die WebUI) und `status.cgi`. Dieses sagt, ob der Server läuft, und gibt nur dann, wenn
-  er nicht läuft, eine einzige Zeile aus dem Log zurück: die, mit der er seit seinem letzten Start
-  abgebrochen ist (`❌ Stopped:`, `Failed to start`, Absturz, oder der Fehler der Shell, wenn das Binary nicht
-  startet). Sonst nichts aus dem Log, denn darin stehen Benutzernamen, Adressen und Änderungen. Neu starten
-  lässt sich der Server darüber nicht.
+- Ohne Anmeldung erreichbar sind die Dateien der App, die Gerätebilder (wie in der WebUI) und zwei CGIs, die
+  lighttpd selbst ausführt: `update-check.cgi` (neueste Version für die WebUI) und `status.cgi`.
+- `status.cgi` sagt, ob der Server läuft. Läuft er nicht, gibt es eine einzige Log-Zeile zurück: die, mit der
+  er seit dem letzten Start abgebrochen ist. Sonst nichts aus dem Log, denn darin stehen Benutzernamen,
+  Adressen und Änderungen. Neu starten lässt sich der Server darüber nicht.
 
 ## Audit-Log
 
@@ -126,17 +130,20 @@ Jede Änderung über das Add-on landet in `/usr/local/etc/config/mui-audit.log`,
 {"time":"2026-10-04T10:41:03Z","user":"Admin","action":"setDatapoint","target":"HmIP-RF.00151BE9A1C2D3:4.LEVEL","previous":"0","value":0.4,"result":"OK"}
 ```
 
-- Auch **abgelehnte** Versuche (`FORBIDDEN`, `ELEVATION_REQUIRED`, `UNREACH` …) werden festgehalten.
+- Auch **abgelehnte** Versuche (`FORBIDDEN`, `ELEVATION_REQUIRED` …) werden festgehalten.
 - Ab 512 KiB wird die Datei nach `.1` verschoben; es bleiben höchstens etwa 1 MiB.
-- Die Datei liegt in `/usr/local/etc/config` und ist damit Teil des CCU-Backups.
-- **Nie** im Log: Passwörter, das SSH-Passwort, das SNMP-Passwort, der Sicherheitsschlüssel, temporäre BidCos-Schlüssel, der
+- Sie ist Teil des CCU-Backups.
+- **Nie** im Log: Passwörter (auch SSH und SNMP), der Sicherheitsschlüssel, temporäre BidCos-Schlüssel, der
   KEY von HmIP-Geräten und die Schlüssel von LAN-Gateways. Skripte werden nach 200 Zeichen gekürzt.
 
 ## Ohne Anmeldung (`AUTH_MODE=none`)
 
-Mit `AUTH_MODE=none` in `mui.conf` entfällt die Anmeldung, und **jeder im Netz ist Administrator**. Das ist
-nur für Netze gedacht, in denen das gewollt ist. Was eine WebUI-Sitzung braucht, fragt trotzdem das Passwort
-des Benutzers `Admin` ab. Sitzungen und Abmelden gibt es dann nicht.
+> [!WARNING]
+> Mit `AUTH_MODE=none` in `mui.conf` ist **jeder im Netz Administrator**. Nur für Netze, in denen das gewollt
+> ist.
+
+Was eine WebUI-Sitzung braucht, fragt trotzdem das Passwort des Benutzers `Admin` ab. Sitzungen und Abmelden
+gibt es dann nicht.
 
 ## Was das Add-on nicht tut
 
