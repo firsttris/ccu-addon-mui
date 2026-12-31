@@ -130,7 +130,7 @@ BidCos-RF und BidCos-Wired kennt. Die WebUI bleibt daneben erreichbar, MUI verä
 | Seitenwechsel | ReGa rendert jede Seite als HTML | Die App wechselt im Browser und lädt nur Daten |
 | Beim Öffnen | 40 Dateien, 3,1 MB (Prototype, jQuery, Scriptaculous, jqPlot …) | 17 Dateien, 400 KB gzip-gepackt (1,3 MB entpackt), danach aus dem Cache des Service Workers |
 | Server | Tcl-CGIs und ReGa | Ein statisches Go-Binary mit 10 MB, ohne Laufzeit und Abhängigkeiten, rund 15 MB RAM |
-| Geräte | Bedienfelder je Kanal in der Geräteliste | 427 Gerätetypen (90 %) mit eigener Kachel für jede Funktion, 453 (96 %) für die Hauptfunktion, der Rest mit der [generischen Kachel](https://firsttris.github.io/ccu-addon-mui/geraete.html#generische-kachel) |
+| Geräte | Bedienfelder je Kanal in der Geräteliste | Eigene Kacheln für die meisten Gerätetypen, der Rest mit der [generischen Kachel](https://firsttris.github.io/ccu-addon-mui/geraete.html#generische-kachel) |
 | Direktverknüpfungen | Vorlagen und Expertenmodus | Dieselben Vorlagen wie in der WebUI, dazu ein Expertenmodus |
 | Diagramme | nur mit microSD-Karte | Jeder Datenpunkt und jede Systemvariable, mit Kosten und CSV-Export |
 | Was fehlt | | Die Kopplungen (Philips Hue, OSRAM Lightify) und der Schalter für die vereinfachte Verknüpfungskonfiguration ([Vergleich](https://firsttris.github.io/ccu-addon-mui/vergleich-ccu3.html)) |
@@ -204,8 +204,8 @@ für Funktion im [Vergleich mit der CCU3-WebUI](https://firsttris.github.io/ccu-
 <summary><b>Wird mein Gerät unterstützt?</b></summary>
 
 Bedienen lässt sich jedes Gerät, das die CCU kennt: alle 472 Typen an HmIP, HmIP Wired, BidCos-RF und
-BidCos-Wired. 453 davon haben eine eigene Kachel für die Hauptfunktion, der Rest bekommt eine aus seiner
-Gerätebeschreibung. Welches Gerät welche Kachel bekommt, steht in der
+BidCos-Wired. Die meisten davon haben eine eigene Kachel für die Hauptfunktion, der Rest bekommt eine
+aus seiner Gerätebeschreibung. Welches Gerät welche Kachel bekommt, steht in der
 [Geräteunterstützung](https://firsttris.github.io/ccu-addon-mui/geraete.html). Fehlt deinem Gerät eine eigene
 Kachel, hilft ein Export der Gerätedaten, siehe [Mitwirken](#mitwirken).
 </details>
