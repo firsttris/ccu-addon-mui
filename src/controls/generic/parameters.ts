@@ -7,14 +7,7 @@ import type { ParameterDescription } from '../../types/types';
 // wording of the WebUI where it has one.
 
 export type ParameterGroup =
-  | 'operation'
-  | 'heating'
-  | 'switching'
-  | 'radio'
-  | 'other'
-  | 'schedule'
-  | 'expert'
-  | 'hidden';
+  'operation' | 'heating' | 'switching' | 'radio' | 'other' | 'schedule' | 'expert' | 'hidden';
 
 type Entry = { group: ParameterGroup; de: string; en: string };
 
